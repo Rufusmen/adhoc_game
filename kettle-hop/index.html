@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kettle Hop</title>
-<meta name="claude:search" content="Kettle Hop is a one-button arcade game. Tap, click or press Space to make a flying enamel kettle puff steam, and steer it between hanging paper lanterns and stacks of teacups. A skin button swaps the kettle for a flying white terrier or a grey tabby cat. Sugar cubes are bonus points and the best score is remembered. It has a coral sunset sky, tea houses and a gingham tablecloth. Also known as a tap-to-fly, gap-dodging or endless flyer game.">
+<meta name="claude:search" content="Kettle Hop is a one-button arcade game. Tap, click or press Space to make a flying enamel kettle puff steam, and steer it between hanging paper lanterns and stacks of teacups. A skin button swaps the kettle for a flying white terrier or an orange tabby cat. Sugar cubes are bonus points and the best score is remembered. It has a coral sunset sky, tea houses and a gingham tablecloth. Also known as a tap-to-fly, gap-dodging or endless flyer game.">
 <meta name="description" content="A one-button arcade game: puff steam to fly a little kettle between paper lanterns and teacups.">
 <meta name="theme-color" content="#f2596a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -521,7 +521,7 @@ function tam() {                                                   // the terrie
 }
 
 function cat(dead, vy, bare) {
-  const FUR = '#8da3cc', DARK = '#5b6f9c', PALE = '#fff4e4', EDGE = '#39406b', INK = '#241a38';
+  const FUR = '#ffa52e', DARK = '#d9651a', PALE = '#fff4e4', EDGE = '#5c2210', INK = '#2b1420';
   const kick = squash * .7, flap = Math.max(-.12, Math.min(.35, vy / 1500));
   const inside = (shape, f) => { ctx.save(); ctx.beginPath(); shape(); ctx.clip(); f(); ctx.restore(); };
   const line = (col, w, f) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); f(); ctx.stroke(); };
@@ -537,7 +537,7 @@ function cat(dead, vy, bare) {
   const body = () => ctx.ellipse(-7, 5, 20.500, 12, -.04, 0, TAU), head = () => ctx.ellipse(14, -8, 18, 14.500, 0, 0, TAU);
   part(FUR, body);
   inside(body, () => { fillPath(ctx, PALE, () => ctx.ellipse(-5, 19, 21, 7.5, 0, 0, TAU)); line(DARK, 3.6, () => { for (const x of [-20, -13, -6]) { ctx.moveTo(x, -9); ctx.quadraticCurveTo(x + 3, -2, x - 1, 3); } }); });
-  line('#f2b33d', 5, () => ctx.arc(12, -7, 17.500, Math.PI * .42, Math.PI * .9));                         // collar
+  line('#0d8577', 5, () => ctx.arc(12, -7, 17.500, Math.PI * .42, Math.PI * .9));                         // collar
   ctx.strokeStyle = EDGE; ctx.lineWidth = 2.6;
   ear(3, -19, -.22 - flap); ctx.save(); ctx.scale(-1, 1); ear(-25.500, -19, -.22 - flap); ctx.restore();
   part(FUR, head);
@@ -573,7 +573,7 @@ function cupHat() {                                                // the cat's 
 const SKINS = {
   kettle: {label: 'Kettle', about: 'A small flying kettle', draw: kettle, hat: drawLid, pin: [1.5, 16], spill: '#a4502a', oops: 'Spilled!', land: 1.9},
   westie: {label: 'Westie', about: 'A small flying white terrier', draw: westie, hat: tam, pin: [-13, 23], spill: '#fffdf8', oops: 'Ruff landing!', land: TAU},
-  cat: {label: 'Cat', about: 'A small flying grey cat', draw: cat, hat: cupHat, pin: [-14, 22], spill: '#c3cfe8', oops: 'Cat-astrophe!', land: TAU}
+  cat: {label: 'Cat', about: 'A small flying orange cat', draw: cat, hat: cupHat, pin: [-14, 22], spill: '#ffc37a', oops: 'Cat-astrophe!', land: TAU}
 };
 let hero = SKINS.kettle, picking = false;
 function wear(id) {
