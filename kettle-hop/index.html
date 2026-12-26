@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kettle Hop</title>
+<meta name="claude:search" content="Kettle Hop is a one-button arcade game. Tap, click or press Space to make a flying enamel kettle puff steam, and steer it between hanging paper lanterns and stacks of teacups. Sugar cubes are bonus points and the best score is remembered. It has a coral sunset sky, tea houses and a gingham tablecloth. Also known as a tap-to-fly, gap-dodging or endless flyer game.">
+<meta name="description" content="A one-button arcade game: puff steam to fly a little kettle between paper lanterns and teacups.">
+<meta name="theme-color" content="#f2596a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kettle Hop">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Shrikhand&display=swap">
+<style>
+:root{color-scheme:light;--ink:#3b0f2a;--cream:#fff4e0;--cobalt:#1f3fa8;--red:#b3123f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#ff8d6b;color:var(--ink);font:700 16px/1.45 Nunito,ui-rounded,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+#score{position:fixed;top:14px;left:0;right:0;text-align:center;font:400 clamp(44px,10vh,76px)/1 Shrikhand,Georgia,serif;color:var(--cream);text-shadow:0 4px 0 var(--ink);pointer-events:none}
+nav{position:fixed;top:14px;right:16px;display:flex;gap:8px;z-index:2}
+button{font:900 16px/1 Nunito,ui-rounded,system-ui,sans-serif;min-height:44px;border:0;border-radius:22px;padding:0 18px;background:var(--cobalt);color:#fff;cursor:pointer}
+button:hover{background:#17318a}
+button:focus-visible{outline:3px solid var(--cream);outline-offset:3px;box-shadow:0 0 0 3px var(--ink)}
+nav button{width:44px;padding:0;background:var(--cream);color:var(--ink)}
+nav button:hover{background:#fff}
+nav svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#tag{position:fixed;left:50%;top:max(76px,11vh);transform:translateX(-50%);width:min(360px,calc(100vw - 32px));padding:46px 26px 24px;text-align:center;background:var(--cream);clip-path:polygon(16% 0,84% 0,100% 58px,100% 100%,0 100%,0 58px);pointer-events:none}
+#tag::before{content:"";position:absolute;left:50%;top:14px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--red)}
+#tag::after{content:"";position:absolute;inset:auto 0 0;height:8px;background:var(--cobalt)}
+#tag button{pointer-events:auto;margin-top:14px}
+h1,h2{margin:0;font:400 clamp(34px,9vw,46px)/1.05 Shrikhand,Georgia,serif}
+p{margin:10px 0 0}
+#final{display:flex;justify-content:center;gap:36px;margin-top:12px}
+#final div{font-size:15px}
+#final b{display:block;font:400 40px/1 Shrikhand,Georgia,serif;color:var(--red)}
+@media(max-height:520px){#tag{left:auto;right:9vw;top:50%;transform:translateY(-50%)}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A small flying kettle between paper lanterns and stacks of teacups"></canvas>
+<div id="score" hidden>0</div>
+<nav>
+  <button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z"/><path id="waves" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path id="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+</nav>
+<main id="tag">
+  <section id="ready">
+    <h1>Kettle Hop</h1>
+    <p>Tap, click or press Space to puff. Slip between the lanterns and the teacups.</p>
+    <p>Sugar cubes are a bonus point.</p>
+  </section>
+  <section id="paused" hidden>
+    <h2>Paused</h2>
+    <p>Tap or press Space to carry on.</p>
+  </section>
+  <section id="over" hidden aria-live="polite">
+    <h2 id="verdict">Spilled!</h2>
+    <div id="final"><div><b id="fs">0</b>Score</div><div><b id="fb">0</b>Best</div></div>
+    <button id="again">Fly again</button>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id), cv = $('c'), ctx = cv.getContext('2d');
+const TAU = Math.PI * 2, H = 720, GROUND = 636, R = 21;          // world is always 720 units tall
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- tuning -------------------------------------------------------------
+const GRAVITY = 1700, PUFF = -520, MAX_FALL = 640, SPACING = 335, HALF = 40;
+let topSpeed = 310;                                               // lower on narrow screens, see resize()
+const speed = n => Math.min(topSpeed, 205 + n * 3.2);
+const gapSize = n => Math.max(160, 216 - n * 1.9);
+
+// ---- state (plain JSON, so a page refresh can restore a run) -------------
+const fresh = () => ({mode: 'ready', y: 430, vy: 0, dist: 0, t: 0, score: 0, made: 0, gates: [], cubes: []});
+let G = fresh(), bits = [], W = 1280, S = 1, kx = 260, shake = 0, lid = null, overAt = 0, squash = 0;
+let best = 0, sound = true;
+try { best = +localStorage.getItem('kettle-best') || 0; sound = localStorage.getItem('kettle-sound') !== 'off'; } catch {}
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+// ---- sound ---------------------------------------------------------------
+let ac, noise;
+function audio() {
+  if (!sound) return null;
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    if (!noise) {
+      noise = ac.createBuffer(1, ac.sampleRate * .4, ac.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return ac;
+  } catch { return null; }
+}
+function env(vol, len, when = 0) {
+  const g = ac.createGain(), t = ac.currentTime + when;
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + .008);
+  g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  g.connect(ac.destination);
+  return g;
+}
+function tone(f, vol, len, when = 0, type = 'sine') {
+  const o = ac.createOscillator();
+  o.type = type; o.frequency.value = f; o.connect(env(vol, len, when));
+  o.start(ac.currentTime + when); o.stop(ac.currentTime + when + len);
+}
+function hiss(f, vol, len) {
+  const s = ac.createBufferSource(), b = ac.createBiquadFilter();
+  s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = .8;
+  s.connect(b); b.connect(env(vol, len)); s.start(); s.stop(ac.currentTime + len);
+}
+const SCALE = [523, 587, 698, 784, 880, 1047];
+const sfx = {
+  puff() { if (audio()) hiss(1500, .22, .16); },
+  gate(n) { if (audio()) { const f = SCALE[n % 6]; tone(f, .13, .4); tone(f * 2.76, .04, .25); } },
+  sugar() { if (audio()) { tone(1319, .1, .15); tone(1760, .1, .3, .07); } },
+  crash() { if (audio()) { hiss(3200, .4, .35); [2093, 1661, 2489, 1245].forEach((f, i) => tone(f, .09, .22, i * .06, 'triangle')); } }
+};
+
+// ---- rules ---------------------------------------------------------------
+function addGate() {
+  const last = G.gates[G.gates.length - 1], n = G.made++, g = gapSize(n);
+  const lo = 64 + g / 2, hi = GROUND - 70 - g / 2, from = last ? last.c : 340;
+  const c = Math.max(lo, Math.min(hi, from + (Math.random() * 2 - 1) * 215));
+  const x = last ? last.x + SPACING : G.dist + 560;
+  G.gates.push({x, c, g, n, sway: n > 14 && n % 3 === 0 ? 24 : 0, look: Math.floor(Math.random() * 4), done: false});
+  if (last && n % 2 === 0) G.cubes.push({x: x - SPACING / 2, y: (last.c + c) / 2 + (Math.random() * 2 - 1) * 45});
+}
+const mid = g => g.c + Math.sin(G.t * 1.7 + g.n) * g.sway;
+
+function touches(x0, y0, x1, y1) {                                // kettle circle against a box
+  const dx = -Math.max(x0, Math.min(x1, 0)), dy = G.y - Math.max(y0, Math.min(y1, G.y));
+  return dx * dx + dy * dy < R * R;
+}
+function step(dt) {
+  G.t += dt;
+  squash = Math.max(0, squash - dt * 5);
+  if (G.mode === 'ready') { G.dist += 90 * dt; G.y = 430 + (calm ? 0 : Math.sin(G.t * 3) * 9); return; }
+  G.vy = Math.min(MAX_FALL, G.vy + GRAVITY * dt);
+  G.y += G.vy * dt;
+  if (G.mode === 'over') {
+    if (G.y > GROUND - 20) { G.y = GROUND - 20; G.vy *= -.35; if (Math.abs(G.vy) < 60) G.vy = 0; }
+    return;
+  }
+  if (G.y < R) { G.y = R; G.vy = Math.max(0, G.vy); }
+  G.dist += speed(G.made ? G.score : 0) * dt;
+  while (!G.gates.length || G.gates[G.gates.length - 1].x < G.dist + W + 200) addGate();
+  for (const g of G.gates) {
+    const x = g.x - G.dist, m = mid(g);
+    if (Math.abs(x) < HALF + R &&
+        (touches(x - HALF, -900, x + HALF, m - g.g / 2 - 8) || touches(x - HALF, m + g.g / 2, x + HALF, H))) return crash();
+    if (!g.done && x < -HALF) { g.done = true; G.score++; sfx.gate(G.score); }
+  }
+  G.cubes = G.cubes.filter(q => {
+    const x = q.x - G.dist;
+    if (Math.hypot(x, q.y - G.y) < R + 17) {
+      G.score++; sfx.sugar();
+      for (let i = 0; i < 9; i++) bits.push({k: 'grain', x: G.dist + x, y: q.y, vx: Math.cos(i * .7) * 130 + 100, vy: Math.sin(i * .7) * 130, r: 3, t: 0, life: .5});
+      return false;
+    }
+    return x > -500;
+  });
+  if (G.gates[0].x < G.dist - 500) G.gates.shift();
+  if (G.y > GROUND - R) crash();
+}
+function crash() {
+  G.mode = 'over'; G.vy = -330; overAt = performance.now(); shake = calm ? 0 : 1;
+  lid = {y: G.y - 22, x: 0, vx: 90, vy: -520, a: 0};
+  for (let i = 0; i < 16; i++) bits.push({k: 'drop', x: G.dist, y: G.y, vx: (Math.random() - .4) * 420, vy: -Math.random() * 460, r: 3 + Math.random() * 5, t: 0, life: 1.1});
+  sfx.crash();
+  const record = G.score > best;
+  if (record) { best = G.score; save('kettle-best', best); }
+  $('verdict').textContent = record ? 'New best!' : 'Spilled!';
+  $('fs').textContent = G.score; $('fb').textContent = best;
+  ui();
+}
+function puff() {
+  G.vy = PUFF; squash = 1; sfx.puff();
+  for (let i = 0; i < 5; i++) bits.push({k: 'steam', x: G.dist - 6 + Math.random() * 12, y: G.y + 20, vx: -40 + Math.random() * 60, vy: 90 + Math.random() * 90, r: 6 + Math.random() * 6, t: 0, life: .55});
+}
+function press() {
+  if (G.mode === 'over') {
+    if (performance.now() - overAt < 650) return;
+    const d = G.dist; G = fresh(); G.dist = d; G.y = 360; bits = []; lid = null;
+  }
+  if (G.mode === 'ready') { G.mode = 'play'; G.t = 0; }
+  if (G.mode === 'paused') G.mode = 'play';
+  puff(); ui();
+}
+function pause() { if (G.mode === 'play') { G.mode = 'paused'; ui(); } }
+
+// ---- interface -----------------------------------------------------------
+let shown = -1;
+function ui() {
+  const m = G.mode;
+  $('tag').hidden = m === 'play' || m === 'over';                 // the end card arrives a beat later
+  $('ready').hidden = m !== 'ready'; $('paused').hidden = m !== 'paused'; $('over').hidden = m !== 'over';
+  $('score').hidden = m === 'ready' || m === 'over';
+  $('pause').hidden = m !== 'play';
+  $('waves').style.display = sound ? '' : 'none'; $('cross').style.display = sound ? 'none' : '';
+  $('mute').setAttribute('aria-pressed', sound);
+}
+function toggleSound() { sound = !sound; save('kettle-sound', sound ? 'on' : 'off'); ui(); if (sound) sfx.sugar(); }
+addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; e.preventDefault(); press(); });
+for (const e of ['pointerup', 'touchend']) addEventListener(e, audio);   // phones only unlock sound when the finger lifts
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyM') return toggleSound();
+  if (e.code === 'KeyP' || e.code === 'Escape') return G.mode === 'paused' ? press() : pause();
+  if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return;
+  if (['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code)) { e.preventDefault(); press(); }
+});
+$('mute').onclick = e => { toggleSound(); if (e.detail) $('mute').blur(); };
+$('pause').onclick = () => { $('pause').blur(); pause(); };
+$('again').onclick = () => { $('again').blur(); press(); };
+addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => document.hidden && pause());
+
+// ---- sprites: drawn once per size, then stamped ----------------------------
+let cups = [], lantern, sugar;
+function sprite(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = Math.ceil(w * S); c.height = Math.ceil(h * S);
+  const g = c.getContext('2d'); g.scale(S, S); draw(g); c.w = w; c.h = h; return c;
+}
+const fillPath = (g, col, f) => { g.fillStyle = col; g.beginPath(); f(); g.fill(); };
+function drawCup(g, look) {                                        // 124 x 54, cup centred on x=62
+  const body = () => { g.moveTo(21, 8); g.bezierCurveTo(23, 34, 34, 44, 44, 45); g.lineTo(80, 45); g.bezierCurveTo(90, 44, 101, 34, 103, 8); g.closePath(); };
+  g.lineWidth = 6; g.strokeStyle = '#d9c3b4'; g.beginPath(); g.ellipse(103, 22, 13, 11, -.25, 0, TAU); g.stroke();
+  fillPath(g, '#d3b8ae', () => g.roundRect(15, 45, 94, 9, 4.5));
+  fillPath(g, '#fff9ec', () => g.roundRect(15, 44, 94, 6, 3));
+  fillPath(g, '#fff4e0', body);
+  g.save(); g.beginPath(); body(); g.clip();
+  const ink = ['#1f3fa8', '#b3123f', '#1f3fa8', '#0d8577'][look];
+  g.fillStyle = g.strokeStyle = ink;
+  if (look === 0) { g.fillRect(0, 17, 124, 5); g.fillRect(0, 25, 124, 12); }
+  if (look === 1) for (let i = 0; i < 15; i++) { g.beginPath(); g.arc(24 + (i % 8) * 11 + (i > 7 ? 5.5 : 0), i > 7 ? 32 : 20, 3.4, 0, TAU); g.fill(); }
+  if (look === 2) { g.lineWidth = 4; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(22 + i * 10, 14); g.lineTo(30 + i * 8, 46); g.stroke(); } }
+  if (look === 3) { g.lineWidth = 4; g.beginPath(); for (let x = 14; x < 112; x += 2) g.lineTo(x, 26 + Math.sin(x * .32) * 6); g.stroke(); g.fillRect(0, 38, 124, 3); }
+  g.fillStyle = 'rgba(94,20,60,.2)'; g.beginPath(); g.moveTo(80, 0); g.quadraticCurveTo(84, 30, 66, 54); g.lineTo(124, 54); g.lineTo(124, 0); g.fill();
+  g.restore();
+  fillPath(g, '#fffdf6', () => g.ellipse(62, 8, 41, 6, 0, 0, TAU));
+  fillPath(g, '#a4502a', () => g.ellipse(62, 9, 35, 3.8, 0, 0, TAU));
+}
+function drawLantern(g) {                                          // 104 x 84, cord down the middle
+  g.fillStyle = '#5e143c'; g.fillRect(50.5, 0, 3, 84);
+  const body = () => g.ellipse(52, 42, 46, 31, 0, 0, TAU);
+  const lit = g.createRadialGradient(44, 42, 4, 52, 42, 48);
+  lit.addColorStop(0, '#ff6a4d'); lit.addColorStop(.55, '#d3203f'); lit.addColorStop(1, '#99103c');
+  fillPath(g, lit, body);
+  g.save(); g.beginPath(); body(); g.clip();
+  g.strokeStyle = 'rgba(94,10,44,.45)'; g.lineWidth = 2;
+  for (const r of [10, 24, 36]) { g.beginPath(); g.ellipse(52, 42, r, 31, 0, 0, TAU); g.stroke(); }
+  g.restore();
+  g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath(); g.ellipse(52, 42, 44, 29, 0, Math.PI * 1.08, Math.PI * 1.4); g.stroke();
+  for (const y of [7, 69]) { fillPath(g, '#f2b33d', () => g.roundRect(33, y, 38, 8, 3)); fillPath(g, '#b9771d', () => g.roundRect(56, y, 15, 8, 3)); }
+}
+function drawSugar(g) {
+  fillPath(g, '#fffdf8', () => { g.moveTo(20, 3); g.lineTo(37, 11); g.lineTo(20, 19); g.lineTo(3, 11); });
+  fillPath(g, '#ffe3d3', () => { g.moveTo(3, 11); g.lineTo(20, 19); g.lineTo(20, 38); g.lineTo(3, 29); });
+  fillPath(g, '#e9aeb0', () => { g.moveTo(37, 11); g.lineTo(20, 19); g.lineTo(20, 38); g.lineTo(37, 29); });
+}
+function resize() {
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  S = cv.height / H; W = cv.width / S; kx = Math.min(W * (W < 500 ? .24 : .3), 330);
+  topSpeed = Math.max(235, Math.min(310, (W - kx) * .95));         // a phone in portrait sees less ahead, so it tops out slower
+  cups = [0, 1, 2, 3].map(i => sprite(124, 54, g => drawCup(g, i)));
+  lantern = sprite(104, 84, drawLantern); sugar = sprite(40, 40, drawSugar);
+}
+
+// ---- scenery ---------------------------------------------------------------
+const stamp = (s, x, y) => ctx.drawImage(s, x, y, s.w, s.h);
+function ridge(col, base, amp, scroll, f) {
+  fillPath(ctx, col, () => {
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 24; x += 24) { const u = (x + scroll) * f; ctx.lineTo(x, base - Math.sin(u) * amp - Math.sin(u * 2.3 + 1) * amp * .45); }
+    ctx.lineTo(W + 24, H);
+  });
+}
+function cloud(x, y, s) {
+  fillPath(ctx, '#ffd9bd', () => { ctx.roundRect(x, y, 170 * s, 24 * s, 12 * s); ctx.roundRect(x + 34 * s, y - 18 * s, 92 * s, 34 * s, 17 * s); ctx.roundRect(x + 70 * s, y - 34 * s, 46 * s, 46 * s, 23 * s); });
+}
+function teahouse(x, base, tiers) {
+  let w = 150, y = base;
+  for (let i = 0; i < tiers; i++) {
+    const h = 44 - i * 4;
+    ctx.fillStyle = '#a62f58'; ctx.fillRect(x - w * .32, y - h, w * .64, h + (i ? 0 : 90));
+    ctx.fillStyle = '#ffd98a'; for (let k = -1; k < 2; k++) ctx.fillRect(x + k * w * .19 - 6, y - h + 16, 12, 16);
+    y -= h;
+    fillPath(ctx, '#7d1c49', () => { ctx.moveTo(x - w * .62, y + 5); ctx.quadraticCurveTo(x - w * .32, y, x - w * .24, y - 24); ctx.lineTo(x + w * .24, y - 24); ctx.quadraticCurveTo(x + w * .32, y, x + w * .62, y + 5); ctx.quadraticCurveTo(x, y + 13, x - w * .62, y + 5); });
+    y -= 22; w *= .78;
+  }
+  ctx.fillStyle = '#7d1c49'; ctx.fillRect(x - 2.5, y - 24, 5, 26);
+}
+function scenery() {
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+  sky.addColorStop(0, '#f2596a'); sky.addColorStop(.55, '#ff9670'); sky.addColorStop(1, '#ffcf96');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  const sx = W * .7;
+  for (const [r, c] of [[210, 'rgba(255,226,150,.16)'], [165, 'rgba(255,226,150,.24)'], [122, '#ffe9a8']]) fillPath(ctx, c, () => ctx.arc(sx, 330, r, 0, TAU));
+  const par = calm ? 0 : G.dist, wide = W + 420;
+  [[80, 130, 1], [560, 240, .75], [1010, 96, 1.2], [1420, 205, .8]].forEach(([x, y, s]) => { const p = Math.max(wide, 1700); cloud(((x - par * .08) % p + p) % p - 210, y, s); });
+  ridge('#f98a78', 500, 38, par * .12, .006);
+  ridge('#dd5f70', 555, 30, par * .22, .009);
+  const gap = 430, off = par * .34, first = Math.floor(off / gap) - 1;
+  for (let i = first; i * gap - off < W + 200; i++) teahouse(i * gap - off + 200, 596, 2 + ((i * 7 % 3) + 3) % 3);
+  ridge('#8f2450', 618, 14, par * .34, .013);
+}
+function table() {
+  const y = GROUND, off = G.dist % 48;
+  ctx.fillStyle = '#fff4e0'; ctx.fillRect(0, y, W, H - y);
+  ctx.fillStyle = 'rgba(31,63,168,.5)';
+  for (let x = -off; x < W; x += 48) ctx.fillRect(x, y, 24, H - y);
+  ctx.fillRect(0, y + 14, W, 24); ctx.fillRect(0, y + 62, W, 24);
+  ctx.fillStyle = '#fffdf6'; ctx.fillRect(0, y, W, 6);
+  ctx.fillStyle = 'rgba(59,15,42,.25)'; ctx.fillRect(0, y + 6, W, 4);
+}
+function gate(g) {
+  const x = g.x - G.dist + kx; if (x < -120 || x > W + 120) return;
+  const intro = Math.max(0, 1 - G.t / .55), slide = g.n < 6 && G.mode === 'play' ? intro * intro * 420 : 0, m = mid(g);
+  const top = m - g.g / 2 - slide, low = m + g.g / 2 + slide;
+  fillPath(ctx, 'rgba(59,15,42,.22)', () => ctx.ellipse(x + 10, GROUND + 5, 58, 6, 0, 0, TAU));
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 90, -10, 200, GROUND + 14); ctx.clip();
+  const n = Math.ceil((GROUND - low) / 45);                        // stack from the table up
+  for (let i = n; i >= 0; i--) stamp(cups[(g.look + i) % 4], x - 62 + (i ? Math.sin(i * 2.1 + g.n) * 3 : 0), low - 2 + i * 45);
+  ctx.restore();
+  ctx.fillStyle = '#5e143c'; ctx.fillRect(x - 1.5, -10, 3, Math.max(0, top - 20));
+  for (let y = top - 104; y > -84; y -= 76) stamp(lantern, x - 52, y);
+  ctx.strokeStyle = '#f2b33d'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (const d of [-5, 0, 5]) { ctx.moveTo(x, top - 26); ctx.lineTo(x + d, top - 4); } ctx.stroke();
+}
+function kettle(x, y, tilt) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(1 + squash * .1, 1 - squash * .1);
+  const dead = G.mode === 'over';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#3b0f2a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(-2, -14, 21, Math.PI * 1.04, Math.PI * 1.96); ctx.stroke();
+  fillPath(ctx, '#0b7468', () => { ctx.moveTo(14, 8); ctx.quadraticCurveTo(28, 6, 32, -13); ctx.lineTo(42, -9); ctx.quadraticCurveTo(38, 14, 16, 20); });
+  fillPath(ctx, '#3b0f2a', () => ctx.ellipse(37, -11, 6, 2.6, .4, 0, TAU));
+  for (const f of [-13, 10]) fillPath(ctx, '#3b0f2a', () => ctx.roundRect(f - 4, 17, 9, 8, 3));
+  const body = () => { ctx.moveTo(-17, -15); ctx.bezierCurveTo(-32, -6, -31, 20, -19, 21); ctx.lineTo(16, 21); ctx.bezierCurveTo(28, 20, 29, -6, 14, -15); ctx.closePath(); };
+  const glaze = ctx.createLinearGradient(-26, -14, 20, 22); glaze.addColorStop(0, '#3fd0bd'); glaze.addColorStop(1, '#0f9384');
+  fillPath(ctx, glaze, body);
+  ctx.save(); ctx.beginPath(); body(); ctx.clip(); ctx.fillStyle = 'rgba(4,66,66,.3)'; ctx.beginPath(); ctx.ellipse(2, 30, 34, 15, -.1, 0, TAU); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = '#d5fff6'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-6, 4, 18, Math.PI * .95, Math.PI * 1.3); ctx.stroke();
+  if (!lid) drawLid(); else fillPath(ctx, '#3b0f2a', () => ctx.ellipse(-1.5, -14, 14, 3.5, 0, 0, TAU));
+  if (dead) {
+    ctx.strokeStyle = '#3b0f2a'; ctx.lineWidth = 2.6; ctx.beginPath();
+    for (const e of [-3, 11]) { ctx.moveTo(e - 3, -4); ctx.lineTo(e + 3, 2); ctx.moveTo(e + 3, -4); ctx.lineTo(e - 3, 2); }
+    ctx.stroke(); fillPath(ctx, '#3b0f2a', () => ctx.ellipse(4, 10, 3.5, 4, 0, 0, TAU));
+  } else {
+    for (const e of [-3, 11]) { fillPath(ctx, '#fff', () => ctx.ellipse(e, -1, 5, 6, 0, 0, TAU)); fillPath(ctx, '#3b0f2a', () => ctx.arc(e + 1.6, -1 + Math.max(-2, Math.min(2.5, G.vy / 160)), 2.7, 0, TAU)); }
+    fillPath(ctx, '#ff8f7a', () => { ctx.ellipse(-9, 8, 4, 2.6, 0, 0, TAU); ctx.ellipse(16, 8, 3.4, 2.4, 0, 0, TAU); });
+    ctx.strokeStyle = '#3b0f2a'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(4, 7, 4, .2, Math.PI - .2); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawLid() {
+  fillPath(ctx, '#0b7468', () => { ctx.moveTo(-17, -14); ctx.quadraticCurveTo(-1.5, -29, 14, -14); ctx.closePath(); });
+  fillPath(ctx, '#f2b33d', () => ctx.arc(-1.5, -24, 4.5, 0, TAU));
+}
+function particles(dt) {
+  bits = bits.filter(b => (b.t += dt) < b.life);
+  for (const b of bits) {
+    if (b.k !== 'steam') b.vy += 900 * dt;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    const q = b.t / b.life, x = b.x - G.dist + kx;
+    ctx.globalAlpha = b.k === 'steam' ? .85 * (1 - q) : 1 - q * q;
+    fillPath(ctx, b.k === 'drop' ? '#a4502a' : '#fffaf0', () => ctx.arc(x, b.y, b.k === 'steam' ? b.r * (1 + q * 1.4) : b.r, 0, TAU));
+  }
+  ctx.globalAlpha = 1;
+}
+function draw(dt) {
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  scenery();
+  ctx.save();
+  if (shake > 0) { ctx.translate(Math.sin(shake * 40) * 9 * shake, Math.cos(shake * 33) * 6 * shake); shake = Math.max(0, shake - dt * 2.6); }
+  table();
+  G.gates.forEach(gate);
+  for (const q of G.cubes) { const x = q.x - G.dist + kx; if (x > -40 && x < W + 40) stamp(sugar, x - 20, q.y - 20 + (calm ? 0 : Math.sin(G.t * 4 + q.x) * 4)); }
+  particles(dt);
+  const tilt = G.mode === 'over' ? Math.min(1.9, (performance.now() - overAt) / 260) : G.mode === 'ready' ? 0 : Math.max(-.38, Math.min(.75, G.vy / 800));
+  kettle(kx, G.y, tilt);
+  if (lid) {
+    lid.vy += 1500 * dt; lid.x += lid.vx * dt; lid.y += lid.vy * dt; lid.a += 7 * dt;
+    if (lid.y > GROUND - 4) { lid.y = GROUND - 4; lid.vx = lid.vy = 0; lid.a = 0; }
+    ctx.save(); ctx.translate(kx + lid.x, lid.y); ctx.rotate(lid.a); ctx.translate(1.500, 16); drawLid(); ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---- loop --------------------------------------------------------------------
+let before = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - before) / 1000 || 0), live = G.mode !== 'paused'; before = now;
+  if (live) { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) step(dt / n); }
+  draw(live ? dt : 0);
+  if (G.score !== shown) $('score').textContent = shown = G.score;
+  if (G.mode === 'over' && $('tag').hidden && now - overAt > 650) $('tag').hidden = false;
+  requestAnimationFrame(frame);
+}
+function start(kept) {
+  if (kept?.G && ['play', 'paused'].includes(kept.G.mode)) { G = kept.G; G.mode = 'paused'; }
+  const ro = new ResizeObserver(resize); ro.observe(cv);
+  resize(); ui(); requestAnimationFrame(frame);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({G}));
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+</body>
+</html>
