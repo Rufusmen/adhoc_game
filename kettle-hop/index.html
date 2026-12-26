@@ -38,7 +38,31 @@ p{margin:10px 0 0}
 #final{display:flex;justify-content:center;gap:36px;margin-top:12px}
 #final div{font-size:15px}
 #final b{display:block;font:400 40px/1 Shrikhand,Georgia,serif;color:var(--red)}
-@media(max-height:520px){#tag{left:auto;right:9vw;top:50%;transform:translateY(-50%)}}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
+button.alt{background:none;color:var(--cobalt);box-shadow:inset 0 0 0 2.5px var(--cobalt)}
+button.alt:hover{background:#fff}
+button:disabled{opacity:.55;cursor:default}
+#scores{pointer-events:auto}
+#entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;margin-top:10px;text-align:left}
+#entry label{grid-column:1/-1;font-size:15px}
+#entry button{margin:0}
+input{font:700 16px/1 Nunito,ui-rounded,system-ui,sans-serif;width:100%;height:44px;padding:0 14px;border:2.5px solid var(--cobalt);border-radius:12px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text;touch-action:auto}
+input:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+#note:empty{display:none}
+#list{list-style:none;counter-reset:n;margin:10px 0 0;padding:0;max-height:min(330px,calc(100vh - 400px));overflow-y:auto;touch-action:pan-y;text-align:left}
+#list li{counter-increment:n;display:flex;gap:10px;padding:4px 10px;border-radius:8px}
+#list li::before{content:counter(n);width:1.4em;text-align:right;color:var(--cobalt)}
+#list span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list b{font-weight:900}
+#list .me{background:var(--red);color:#fff}
+#list .me::before{color:#fff}
+@media(max-height:520px){#tag{left:auto;right:9vw;top:50%;transform:translateY(-50%)}
+#tag:has(#scores:not([hidden])){width:min(560px,calc(100vw - 32px));padding:30px 24px 20px;clip-path:polygon(9% 0,91% 0,100% 40px,100% 100%,0 100%,0 40px)}
+#tag:has(#scores:not([hidden]))::before{display:none}
+#scores{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-content:start}
+#scores h2{grid-column:1/-1;font-size:30px}
+#list{grid-column:2;grid-row:2/6;max-height:calc(100vh - 130px)}
+#entry{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -53,6 +77,7 @@ p{margin:10px 0 0}
     <h1>Kettle Hop</h1>
     <p>Tap, click or press Space to puff. Slip between the lanterns and the teacups.</p>
     <p>Sugar cubes are a bonus point.</p>
+    <button id="see" class="alt" hidden>Leaderboard</button>
   </section>
   <section id="paused" hidden>
     <h2>Paused</h2>
@@ -61,7 +86,14 @@ p{margin:10px 0 0}
   <section id="over" hidden aria-live="polite">
     <h2 id="verdict">Spilled!</h2>
     <div id="final"><div><b id="fs">0</b>Score</div><div><b id="fb">0</b>Best</div></div>
-    <button id="again">Fly again</button>
+    <div class="row"><button id="again">Fly again</button><button id="post" class="alt" hidden>Save score</button></div>
+  </section>
+  <section id="scores" hidden>
+    <h2>Leaderboard</h2>
+    <form id="entry"><label for="name" id="ask">Your name</label><input id="name" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button id="send">Save</button></form>
+    <p id="note" role="status"></p>
+    <ol id="list"></ol>
+    <div><button id="back" class="alt">Back</button></div>
   </section>
 </main>
 <script>
@@ -82,6 +114,56 @@ let G = fresh(), bits = [], W = 1280, S = 1, kx = 260, shake = 0, lid = null, ov
 let best = 0, sound = true;
 try { best = +localStorage.getItem('kettle-best') || 0; sound = localStorage.getItem('kettle-sound') !== 'off'; } catch {}
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+// ---- leaderboard -----------------------------------------------------------
+const API = 'https://kettle-hop-scores.rafusmen1998.workers.dev';   // address of the kettle-hop-scores worker; empty hides the leaderboard
+let board = false, run = null, saved = false, busy = false, asked = 0;
+async function call(path, body) {
+  const r = await fetch(API + path, {method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal: AbortSignal.timeout?.(8000)});
+  const d = await r.json();
+  if (!r.ok) throw Object.assign(new Error(d.error), {told: true});
+  return d;
+}
+function startRun() {                                              // the server's ticket proves how long the run took
+  saved = false; run = API ? call('/run', {}).then(d => d.token) : null;
+  run?.catch(() => {});                                            // only matters if they try to save
+}
+const canSave = () => !!API && G.mode === 'over' && G.score > 0 && !saved;
+function showTop(rows, me) {
+  $('list').replaceChildren(...rows.map(p => {
+    const li = document.createElement('li'), n = document.createElement('span'), s = document.createElement('b');
+    n.textContent = p.name; s.textContent = p.score; li.append(n, s);
+    if (me && p.name.toLowerCase() === me.toLowerCase()) li.className = 'me';
+    return li;
+  }));
+}
+const myName = () => { try { return localStorage.getItem('kettle-name') || ''; } catch { return ''; } };
+async function openBoard() {
+  const mine = ++asked;
+  board = true; $('name').value ||= myName(); $('note').textContent = 'Fetching scores…'; $('list').replaceChildren(); ui();
+  try {
+    const {top} = await call('/scores');
+    if (mine !== asked) return;
+    showTop(top, myName()); $('note').textContent = top.length ? '' : 'No scores yet. Be the first.';
+  } catch { if (mine === asked) $('note').textContent = "Couldn't reach the leaderboard."; }
+}
+function closeBoard() { asked++; board = false; document.activeElement?.blur(); ui(); }
+async function saveScore(e) {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  if (busy || !canSave()) return;
+  if (!name) { $('note').textContent = 'Type a name first.'; return $('name').focus(); }
+  const mine = ++asked, score = G.score, from = run;
+  busy = true; $('note').textContent = 'Saving…'; ui();
+  try {
+    const token = await from.catch(e => { throw Object.assign(new Error(e.told ? "The leaderboard was busy when this run started, so it can't be saved." : "This run started offline, so it can't be saved."), {told: true}); });
+    const d = await call('/scores', {name, score, token});
+    save('kettle-name', name);
+    if (from === run) saved = true;
+    if (mine === asked) { showTop(d.top, name); $('note').textContent = d.best > score ? `Your best of ${d.best} still stands, at number ${d.rank}.` : `Saved. You're number ${d.rank}.`; $('name').blur(); }
+  } catch (err) { if (mine === asked) $('note').textContent = err.told ? err.message : "Couldn't save. Try again."; }
+  busy = false; ui();
+}
 
 // ---- sound ---------------------------------------------------------------
 let ac, noise;
@@ -190,7 +272,7 @@ function press() {
     if (performance.now() - overAt < 650) return;
     const d = G.dist; G = fresh(); G.dist = d; G.y = 360; bits = []; lid = null;
   }
-  if (G.mode === 'ready') { G.mode = 'play'; G.t = 0; }
+  if (G.mode === 'ready') { G.mode = 'play'; G.t = 0; startRun(); }
   if (G.mode === 'paused') G.mode = 'play';
   puff(); ui();
 }
@@ -201,16 +283,25 @@ let shown = -1;
 function ui() {
   const m = G.mode;
   $('tag').hidden = m === 'play' || m === 'over';                 // the end card arrives a beat later
-  $('ready').hidden = m !== 'ready'; $('paused').hidden = m !== 'paused'; $('over').hidden = m !== 'over';
+  $('ready').hidden = m !== 'ready' || board; $('paused').hidden = m !== 'paused'; $('over').hidden = m !== 'over' || board;
+  if (board) $('tag').hidden = false;
+  $('scores').hidden = !board; $('see').hidden = $('post').hidden = !API; $('entry').hidden = !canSave();
+  $('ask').textContent = `Save your ${G.score} as`; $('send').disabled = busy;
+  $('post').textContent = canSave() ? 'Save score' : 'Leaderboard';
   $('score').hidden = m === 'ready' || m === 'over';
   $('pause').hidden = m !== 'play';
   $('waves').style.display = sound ? '' : 'none'; $('cross').style.display = sound ? 'none' : '';
   $('mute').setAttribute('aria-pressed', sound);
 }
 function toggleSound() { sound = !sound; save('kettle-sound', sound ? 'on' : 'off'); ui(); if (sound) sfx.sugar(); }
-addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; e.preventDefault(); press(); });
+addEventListener('pointerdown', e => { 
+  if (e.button || e.target.closest('button,#scores')) return;
+  e.preventDefault();
+  if (board) closeBoard(); else press();
+});
 for (const e of ['pointerup', 'touchend']) addEventListener(e, audio);   // phones only unlock sound when the finger lifts
 addEventListener('keydown', e => {
+  if (board) { if (e.code === 'Escape') closeBoard(); return; }     // let people type their name
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'KeyM') return toggleSound();
   if (e.code === 'KeyP' || e.code === 'Escape') return G.mode === 'paused' ? press() : pause();
@@ -219,6 +310,7 @@ addEventListener('keydown', e => {
 });
 $('mute').onclick = e => { toggleSound(); if (e.detail) $('mute').blur(); };
 $('pause').onclick = () => { $('pause').blur(); pause(); };
+$('see').onclick = $('post').onclick = openBoard; $('back').onclick = closeBoard; $('entry').onsubmit = saveScore;
 $('again').onclick = () => { $('again').blur(); press(); };
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => document.hidden && pause());

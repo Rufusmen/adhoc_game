@@ -1,0 +1,9 @@
+{
+  "name": "kettle-hop-scores",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "vars": { "ORIGINS": "https://rufusmen.github.io" },
+  "d1_databases": [{ "binding": "DB", "database_name": "kettle-hop-scores", "database_id": "75204a9a-6fe5-4bc9-befd-799a0c6ddfb3" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4701", "simple": { "limit": 60, "period": 60 } }]
+  // SIGN_KEY is a secret: wrangler secret put SIGN_KEY
+}
