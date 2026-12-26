@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kettle Hop</title>
-<meta name="claude:search" content="Kettle Hop is a one-button arcade game. Tap, click or press Space to make a flying enamel kettle puff steam, and steer it between hanging paper lanterns and stacks of teacups. A skin button swaps the kettle for a flying white terrier or an orange tabby cat. Sugar cubes are bonus points and the best score is remembered. It has a coral sunset sky, tea houses and a gingham tablecloth. Also known as a tap-to-fly, gap-dodging or endless flyer game.">
+<meta name="claude:search" content="Kettle Hop is a one-button arcade game. Tap, click or press Space to make a flying enamel kettle puff steam, and steer it between hanging paper lanterns and stacks of teacups. A skin button swaps the kettle for a flying white terrier or an orange tabby cat. Sugar cubes, dog biscuits or fish, depending on the skin, are bonus points and the best score is remembered. It has a coral sunset sky, tea houses and a gingham tablecloth. Also known as a tap-to-fly, gap-dodging or endless flyer game.">
 <meta name="description" content="A one-button arcade game: puff steam to fly a little kettle between paper lanterns and teacups.">
 <meta name="theme-color" content="#f2596a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -86,7 +86,7 @@ input:focus-visible{outline:3px solid var(--red);outline-offset:1px}
   <section id="ready">
     <h1>Kettle Hop</h1>
     <p>Tap, click or press Space to puff. Slip between the lanterns and the teacups.</p>
-    <p>Sugar cubes are a bonus point.</p>
+    <p id="bonus">Sugar cubes are a bonus point.</p>
     <div class="row"><button id="see" class="alt" hidden>Leaderboard</button><button id="dress" class="alt">Change skin</button></div>
   </section>
   <section id="paused" hidden>
@@ -335,7 +335,7 @@ addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => document.hidden && pause());
 
 // ---- sprites: drawn once per size, then stamped ----------------------------
-let cups = [], lantern, sugar;
+let cups = [], lantern, treat;
 function sprite(w, h, draw) {
   const c = document.createElement('canvas'); c.width = Math.ceil(w * S); c.height = Math.ceil(h * S);
   const g = c.getContext('2d'); g.scale(S, S); draw(g); c.w = w; c.h = h; return c;
@@ -372,10 +372,28 @@ function drawLantern(g) {                                          // 104 x 84, 
   g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath(); g.ellipse(52, 42, 44, 29, 0, Math.PI * 1.08, Math.PI * 1.4); g.stroke();
   for (const y of [7, 69]) { fillPath(g, '#f2b33d', () => g.roundRect(33, y, 38, 8, 3)); fillPath(g, '#b9771d', () => g.roundRect(56, y, 15, 8, 3)); }
 }
+// Bonus items, one per skin, all 44 x 44. The catch distance is the same for each.
 function drawSugar(g) {
+  g.translate(2, 2);
   fillPath(g, '#fffdf8', () => { g.moveTo(20, 3); g.lineTo(37, 11); g.lineTo(20, 19); g.lineTo(3, 11); });
   fillPath(g, '#ffe3d3', () => { g.moveTo(3, 11); g.lineTo(20, 19); g.lineTo(20, 38); g.lineTo(3, 29); });
   fillPath(g, '#e9aeb0', () => { g.moveTo(37, 11); g.lineTo(20, 19); g.lineTo(20, 38); g.lineTo(37, 29); });
+}
+function drawBiscuit(g) {                                          // a bone-shaped dog biscuit
+  g.translate(22, 22); g.rotate(-.5);
+  const bone = () => { g.beginPath(); g.moveTo(-9, -5); g.arc(-13, -6.5, 5.6, .3, Math.PI * .86, true); g.arc(-13, 6.5, 5.6, -Math.PI * .86, -.3, true); g.lineTo(9, 5); g.arc(13, 6.5, 5.6, Math.PI + .3, -Math.PI * .14, true); g.arc(13, -6.5, 5.6, Math.PI * .14, Math.PI - .3, true); g.closePath(); };
+  g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#7a3a17'; bone(); g.stroke(); g.fillStyle = '#f3c983'; g.fill();
+  g.save(); bone(); g.clip(); fillPath(g, '#d99b4e', () => g.rect(-22, 3.5, 44, 12)); g.restore();
+  for (const x of [-6, 0, 6]) fillPath(g, '#9c5a26', () => g.arc(x, 0, 1.5, 0, TAU));
+}
+function drawFish(g) {
+  g.translate(22, 22); g.rotate(-.15); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#123a5c';
+  const tail = () => { g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(14, -3, 19, -9.5); g.quadraticCurveTo(16, 0, 19, 9.5); g.quadraticCurveTo(14, 3, 8, 0); };
+  const body = () => { g.beginPath(); g.moveTo(-19, 1); g.quadraticCurveTo(-7, -14, 11, 0); g.quadraticCurveTo(-7, 14, -19, 1); g.closePath(); };
+  tail(); g.stroke(); body(); g.stroke(); tail(); g.fillStyle = '#2a8fc4'; g.fill(); body(); g.fillStyle = '#63cdee'; g.fill();
+  g.save(); body(); g.clip(); fillPath(g, '#e8fbff', () => g.ellipse(-5, 8, 15, 5.5, 0, 0, TAU)); g.restore();
+  g.strokeStyle = '#2a8fc4'; g.lineWidth = 1.8; g.beginPath(); g.arc(-12, 0, 5.5, -.9, .9); g.moveTo(0, -3); g.arc(-3, 0, 4, -.8, .8); g.stroke();
+  fillPath(g, '#123a5c', () => g.arc(-12.5, -1.2, 1.8, 0, TAU));
 }
 function resize() {
   const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
@@ -384,7 +402,7 @@ function resize() {
   S = cv.height / H; W = cv.width / S; kx = Math.min(W * (W < 500 ? .24 : .3), 330);
   topSpeed = Math.max(235, Math.min(310, (W - kx) * .95));         // a phone in portrait sees less ahead, so it tops out slower
   cups = [0, 1, 2, 3].map(i => sprite(124, 54, g => drawCup(g, i)));
-  lantern = sprite(104, 84, drawLantern); sugar = sprite(40, 40, drawSugar);
+  lantern = sprite(104, 84, drawLantern); treat = sprite(44, 44, hero.treat);
 }
 
 // ---- scenery ---------------------------------------------------------------
@@ -571,14 +589,15 @@ function cupHat() {                                                // the cat's 
 // ---- skins -----------------------------------------------------------------
 // Looks only: every flyer shares the same collision circle, so scores stay comparable.
 const SKINS = {
-  kettle: {label: 'Kettle', about: 'A small flying kettle', draw: kettle, hat: drawLid, pin: [1.5, 16], spill: '#a4502a', oops: 'Spilled!', land: 1.9},
-  westie: {label: 'Westie', about: 'A small flying white terrier', draw: westie, hat: tam, pin: [-13, 23], spill: '#fffdf8', oops: 'Ruff landing!', land: TAU},
-  cat: {label: 'Cat', about: 'A small flying orange cat', draw: cat, hat: cupHat, pin: [-14, 22], spill: '#ffc37a', oops: 'Cat-astrophe!', land: TAU}
+  kettle: {label: 'Kettle', treat: drawSugar, crumb: '#fffaf0', bonus: 'Sugar cubes are', about: 'A small flying kettle', draw: kettle, hat: drawLid, pin: [1.5, 16], spill: '#a4502a', oops: 'Spilled!', land: 1.9},
+  westie: {label: 'Westie', treat: drawBiscuit, crumb: '#f3c983', bonus: 'Dog biscuits are', about: 'A small flying white terrier', draw: westie, hat: tam, pin: [-13, 23], spill: '#fffdf8', oops: 'Ruff landing!', land: TAU},
+  cat: {label: 'Cat', treat: drawFish, crumb: '#63cdee', bonus: 'Fish are', about: 'A small flying orange cat', draw: cat, hat: cupHat, pin: [-14, 22], spill: '#ffc37a', oops: 'Cat-astrophe!', land: TAU}
 };
 let hero = SKINS.kettle, picking = false;
 function wear(id) {
   if (!Object.hasOwn(SKINS, id)) id = 'kettle';
   hero = SKINS[id]; save('kettle-skin', id);
+  treat = sprite(44, 44, hero.treat); $('bonus').textContent = hero.bonus + ' a bonus point.';
   cv.setAttribute('aria-label', hero.about + ' between paper lanterns and stacks of teacups');
   for (const b of $('picks').children) b.setAttribute('aria-pressed', b.dataset.id === id);
 }
@@ -605,7 +624,7 @@ function particles(dt) {
     b.x += b.vx * dt; b.y += b.vy * dt;
     const q = b.t / b.life, x = b.x - G.dist + kx;
     ctx.globalAlpha = b.k === 'steam' ? .85 * (1 - q) : 1 - q * q;
-    fillPath(ctx, b.k === 'drop' ? hero.spill : '#fffaf0', () => ctx.arc(x, b.y, b.k === 'steam' ? b.r * (1 + q * 1.4) : b.r, 0, TAU));
+    fillPath(ctx, b.k === 'drop' ? hero.spill : b.k === 'grain' ? hero.crumb : '#fffaf0', () => ctx.arc(x, b.y, b.k === 'steam' ? b.r * (1 + q * 1.4) : b.r, 0, TAU));
   }
   ctx.globalAlpha = 1;
 }
@@ -616,7 +635,7 @@ function draw(dt) {
   if (shake > 0) { ctx.translate(Math.sin(shake * 40) * 9 * shake, Math.cos(shake * 33) * 6 * shake); shake = Math.max(0, shake - dt * 2.6); }
   table();
   G.gates.forEach(gate);
-  for (const q of G.cubes) { const x = q.x - G.dist + kx; if (x > -40 && x < W + 40) stamp(sugar, x - 20, q.y - 20 + (calm ? 0 : Math.sin(G.t * 4 + q.x) * 4)); }
+  for (const q of G.cubes) { const x = q.x - G.dist + kx; if (x > -40 && x < W + 40) stamp(treat, x - 22, q.y - 22 + (calm ? 0 : Math.sin(G.t * 4 + q.x) * 4)); }
   particles(dt);
   const tilt = G.mode === 'over' ? Math.min(hero.land, (performance.now() - overAt) / (hero.land > 3 ? 130 : 260)) : G.mode === 'ready' ? 0 : Math.max(-.38, Math.min(.75, G.vy / 800));
   flyer(kx, G.y, tilt);
