@@ -102,11 +102,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ---- tuning (units: the picture is 400 wide; heights count upwards) ---------
 const GAP = 125, GRAVITY = 1950, JUMP = 795, BOOST = .65, TOP_SPEED = 430, CAT = 15, TRUNK = 26, HOLDS = 3, SKYBAND = 30;   // HOLDS: seconds before a branch breaks
 const LEFT = TRUNK + CAT, RIGHT = PAGE - TRUNK - CAT;
-const climb = t => Math.min(92, 16 + t * .45);                     // how fast the view rises on its own
-const bedWidth = n => Math.max(96, 150 - n * .6), branchLength = n => Math.max(125, 190 - n * .7);
+// Difficulty: a new level every 15 platforms, hardest from level 9 on. harder(a, b, n) goes from a (level 1) to b (level 9).
+const LEVEL = 15, level = n => Math.floor(n / LEVEL) + 1, harder = (a, b, n) => a + (b - a) * Math.min(1, (level(n) - 1) / 8);
+const climb = n => Math.min(150, harder(36, 122, n) + Math.max(0, n - LEVEL * 8) * .25);      // how fast the view rises on its own
+const bedWidth = n => harder(150, 72, n), branchLength = n => harder(190, 112, n);
 
 // ---- state -----------------------------------------------------------------
-const newRun = () => ({mode: 'ready', x: 200, y: 0, vx: 0, vy: 0, face: 1, ground: 0, top: 0, t: 0, slow: 0, cam: -130, fish: 0,
+const newRun = () => ({mode: 'ready', x: 200, y: 0, vx: 0, vy: 0, face: 1, ground: 0, top: 0, t: 0, rise: 0, sign: 0, cam: -130, fish: 0,
   stride: 0, coyote: 0, want: 0, ledges: []});
 let tilt = 0;
 let P = newRun(), S = 1, X0 = 0, VH = 800, bits = [], rope = [], boil = 0, clock = 0, overAt = 0, squash = 0;
@@ -119,10 +121,10 @@ const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const WORDS = {
   pl: {how: 'Wskakuj z trawy na legowiska i gałęzie, coraz wyżej! Im szybciej biegniesz, tym wyżej skaczesz.', fish: 'Zbieraj rybki! Uważaj na gałęzie: łamią się po 3 sekundach albo gdy z nich zeskoczysz.',
     touch: 'Lewy kciuk biega, prawy skacze.', keys: 'Strzałki: bieg. Spacja: skok.', go: 'Skaczemy!', credit: 'Pomysł i rysunki: dzieci.', other: 'English', paused: 'Pauza', resume: 'Gramy dalej', again: 'Jeszcze raz',
-    fell: 'Spadł na cztery łapy!', record: 'Nowy rekord!', caught: 'Rybki', best: n => `Rekord: ${n}`, sound: 'Dźwięk', pause: 'Pauza', pick: 'Wybierz kota', cats: {duszek: 'Duszek', ginger: 'Rudy', blue: 'Niebieski'}},
+    fell: 'Spadł na cztery łapy!', record: 'Nowy rekord!', caught: 'Rybki', level: n => `Poziom ${n}`, best: n => `Rekord: ${n}`, sound: 'Dźwięk', pause: 'Pauza', pick: 'Wybierz kota', cats: {duszek: 'Duszek', ginger: 'Rudy', blue: 'Niebieski'}},
   en: {how: 'Jump from the grass onto cat beds and branches, higher and higher! The faster you run, the higher you jump.', fish: 'Collect fish! Watch out for branches: they break after 3 seconds, or when you jump off.',
     touch: 'Left thumb runs, right thumb jumps.', keys: 'Arrow keys run, Space jumps.', go: "Let's jump!", credit: 'Idea and drawings: kids.', other: 'Polski', paused: 'Paused', resume: 'Carry on', again: 'Jump again',
-    fell: 'Landed on its paws!', record: 'New best!', caught: 'Fish', best: n => `Best: ${n}`, sound: 'Sound', pause: 'Pause', pick: 'Choose a cat', cats: {duszek: 'Duszek', ginger: 'Ginger', blue: 'Blue'}}};
+    fell: 'Landed on its paws!', record: 'New best!', caught: 'Fish', level: n => `Level ${n}`, best: n => `Best: ${n}`, sound: 'Sound', pause: 'Pause', pick: 'Choose a cat', cats: {duszek: 'Duszek', ginger: 'Ginger', blue: 'Blue'}}};
 let W = WORDS[lang];
 const catButtons = [...document.querySelectorAll('[data-cat]')];
 function speak(l) {
@@ -164,6 +166,7 @@ const sfx = {
   land: () => scratch(700, .1, .06),
   wall: () => tone(170, 110, .12, .09),
   spool: () => { tone(880, 880, .09, .1); tone(1320, 1320, .09, .22, .07); },
+  level: () => [523, 659, 784].forEach((f, i) => tone(f, f, .1, .22, i * .07)),
   creak: () => { scratch(420, .14, .1); tone(150, 120, .05, .1, 0, 'square'); },
   snap: () => { scratch(1500, .4, .07); scratch(500, .3, .22, .04); tone(240, 70, .12, .2); },
   over: () => { tone(520, 160, .13, .45); scratch(600, .16, .12, .42); tone(660, 880, .08, .14, .55); }
@@ -173,28 +176,32 @@ const sfx = {
 // The first five platforms follow the kids' drawing; after that they are random but always within reach.
 const PLAN = [{kind: 'grass', x: 200, w: PAGE}, {kind: 'bed', x: 118, w: 150}, {kind: 'branch', side: 1, w: 178}, {kind: 'bed', x: 222, w: 140, slide: 46}, {kind: 'branch', side: -1, w: 178}, {kind: 'bed', x: 228, w: 130, lift: 16}];
 function addLedge() {
-  const last = P.ledges[P.ledges.length - 1], n = last ? last.n + 1 : 0, near = (w, pad = 0) => clamp(last.x + (Math.random() * 2 - 1) * 160, TRUNK + w / 2 + 4 + pad, PAGE - TRUNK - w / 2 - 4 - pad);
+  const last = P.ledges[P.ledges.length - 1], n = last ? last.n + 1 : 0, far = harder(150, 175, n);
+  const near = (w, pad = 0) => {                                    // higher levels leave no beds straight above each other
+    const a = TRUNK + w / 2 + 4 + pad, b = PAGE - a, d = (Math.random() < .5 ? -1 : 1) * (harder(0, 90, n) + Math.random() * (far - harder(0, 90, n))), x = last.x + d;
+    return clamp(x >= a && x <= b ? x : last.x - d, a, b);
+  };
   let l = PLAN[n] && {...PLAN[n]};
   if (!l && n % SKYBAND === 0) l = {kind: 'bed', x: 200, w: 230};
   if (!l && last.kind !== 'branch' && Math.random() < .7) {                // never two branches in a row: a broken one can always be jumped over
     const w = branchLength(n) * (.85 + Math.random() * .3), side = [Math.random() < .5 ? -1 : 1]; side.push(-side[0]);
-    const ok = side.find(d => Math.abs((d < 0 ? TRUNK + w / 2 : PAGE - TRUNK - w / 2) - last.x) < 175);
+    const ok = side.find(d => Math.abs((d < 0 ? TRUNK + w / 2 : PAGE - TRUNK - w / 2) - last.x) < far + 20);
     if (ok) l = {kind: 'branch', side: ok, w};
   }
   if (!l) {
-    const w = bedWidth(n) * (.85 + Math.random() * .3), k = Math.random(), often = Math.min(.38, .16 + n * .002);
-    l = k < often ? {kind: 'bed', x: near(w, 44), w, slide: 44} : k < often * 1.7 && !last.lift ? {kind: 'bed', x: near(w), w, lift: 16} : {kind: 'bed', x: near(w), w};
+    const w = bedWidth(n) * (.88 + Math.random() * .24), k = Math.random(), slides = harder(.14, .55, n), lifts = harder(.12, .3, n), slide = harder(36, 62, n), rate = harder(1.1, 1.7, n) * (.9 + Math.random() * .2);
+    l = k < slides ? {kind: 'bed', x: near(w, slide), w, slide, rate} : k < slides + lifts && !last.lift ? {kind: 'bed', x: near(w), w, lift: harder(14, 24, n), rate} : {kind: 'bed', x: near(w), w};
   }
   if (l.kind === 'branch') l.x = l.side < 0 ? TRUNK + l.w / 2 : PAGE - TRUNK - l.w / 2;
-  P.ledges.push({slide: 0, lift: 0, ...l, n, fish: l.kind === 'bed' && (n < 6 || Math.random() < .85), look: Math.floor(Math.random() * 4), stood: 0, broken: 0});
+  P.ledges.push({slide: 0, lift: 0, rate: 1.3, ...l, n, fish: l.kind === 'bed' && (n < 6 || Math.random() < .85), look: Math.floor(Math.random() * 4), stood: 0, broken: 0});
 }
 function snap(l) {                                                 // the branch breaks at the zigzag and drops
   if (l.kind !== 'branch' || l.broken) return;
   l.broken = P.t || .001; sfx.snap(); const x = l.side < 0 ? TRUNK + 8 : PAGE - TRUNK - 8;
   for (let i = 0; i < 14; i++) bits.push({x: x + (Math.random() - .5) * 14, y: top(l) - 8, vx: -l.side * Math.random() * 170, vy: Math.random() * 190 - 30, r: 1.500 + Math.random() * 2.500, t: 0, life: .7, col: i % 3 ? '#cf7f2a' : '#a3cf3b'});
 }
-const at = l => l.slide ? l.x + Math.sin(P.t * 1.2 + l.n) * l.slide : l.x;
-const top = l => l.n * GAP + (l.lift ? Math.sin(P.t * 1.4 + l.n) * l.lift : 0);
+const at = l => l.slide ? l.x + Math.sin(P.t * l.rate + l.n) * l.slide : l.x;
+const top = l => l.n * GAP + (l.lift ? Math.sin(P.t * l.rate + l.n) * l.lift : 0);
 const direction = () => {
   let d = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
   for (const r of touch.values()) if (r === 'l' || r === 'r') d = r === 'l' ? -1 : 1;
@@ -207,7 +214,11 @@ function leap() {
   P.vy = JUMP + Math.abs(P.vx) * BOOST; P.ground = -1; P.coyote = P.want = 0; squash = -1;
   sfx.jump(Math.abs(P.vx) / TOP_SPEED); dust(5);
 }
-function land(l) { P.y = top(l); P.vy = 0; P.ground = l.n; P.top = Math.max(P.top, l.n); squash = 1; sfx.land(); }
+function land(l) {
+  P.y = top(l); P.vy = 0; P.ground = l.n; squash = 1; sfx.land();
+  if (level(l.n) > level(P.top)) { P.sign = 1.5; sfx.level(); }
+  P.top = Math.max(P.top, l.n);
+}
 function step(dt) {
   P.t += dt; squash *= Math.exp(-dt * 11);
   const dir = direction(), on = P.ground >= 0;
@@ -224,7 +235,7 @@ function step(dt) {
   P.want = Math.max(0, P.want - dt); P.coyote = Math.max(0, P.coyote - dt);
   if (on) {
     const l = P.ledges.find(q => q.n === P.ground), was = at(l);
-    if (l.slide) P.x = clamp(P.x + Math.cos(P.t * 1.2 + l.n) * l.slide * 1.2 * dt, LEFT, RIGHT);
+    if (l.slide) P.x = clamp(P.x + Math.cos(P.t * l.rate + l.n) * l.slide * l.rate * dt, LEFT, RIGHT);
     P.y = top(l);
     if (Math.abs(P.x - was) > l.w / 2 + 9) { P.ground = -1; P.coyote = .09; snap(l); }
     else if (P.want || holding()) leap();
@@ -242,7 +253,8 @@ function step(dt) {
   }
   // the view follows the cat up, and once the climb is under way it also rises by itself
   P.cam += Math.max(0, P.y - VH * .42 - P.cam) * Math.min(1, dt * 7);
-  if (P.top >= 5) { P.slow += dt; P.cam += climb(P.slow) * dt; }
+  P.sign = Math.max(0, P.sign - dt);
+  if (P.top >= 3) { P.rise += (climb(P.top) - P.rise) * Math.min(1, dt * 1.5); P.cam += P.rise * dt; }
   while (P.ledges.length < 3 || P.ledges[P.ledges.length - 1].n * GAP < P.cam + VH + 200) addLedge();
   while (P.ledges.length > 3 && P.ledges[1].n * GAP < P.cam - 140) P.ledges.shift();
   if (P.y < P.cam - 48) finish();
@@ -537,6 +549,10 @@ function draw(dt) {
   }
   bits = bits.filter(b => (b.t += dt) < b.life);
   for (const b of bits) { b.vy -= 500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = 1 - b.t / b.life; c.beginPath(); c.arc(b.x, Y(b.y), b.r, 0, TAU); ink(b.col); }
+  if (P.sign) {                                                     // the level announcement
+    const a = 1.5 - P.sign, z = calm ? 1 : 1 + .5 * Math.exp(-a * 9); c.save(); c.globalAlpha = Math.min(1, P.sign * 3); c.translate(PAGE / 2, 165); c.scale(z, z); c.rotate(-.04);
+    c.font = '400 50px "Caveat Brush","Comic Sans MS",cursive'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 12; c.strokeStyle = WHITE; const text = W.level(level(P.top)); c.strokeText(text, 0, 0); c.fillStyle = RED; c.fillText(text, 0, 0); c.restore();
+  }
   c.globalAlpha = 1; c.restore();
 }
 function resize() {
