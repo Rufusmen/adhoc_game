@@ -20,17 +20,12 @@ html,body{height:100%}
 body{margin:0;overflow:hidden;background:#bfe6f5;color:var(--ink);font:400 19px/1.35 "Patrick Hand","Comic Sans MS",cursive;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
-h1,h2,#ledge,#final b{font-family:"Caveat Brush","Comic Sans MS",cursive;font-weight:400;line-height:1;margin:0}
+h1,h2,#final b{font-family:"Caveat Brush","Comic Sans MS",cursive;font-weight:400;line-height:1;margin:0}
 h1{font-size:64px;color:var(--red)}h2{font-size:46px}
 p{margin:10px 0 0}
 #hud{position:fixed;top:12px;left:max(14px,calc(50vw - 50vh*.62));pointer-events:none;background:var(--card);border:2.5px solid var(--ink);border-radius:14px 10px 15px 9px;padding:6px 14px 7px;display:flex;align-items:center;gap:12px}
-#ledge{font-size:38px;min-width:1.1em;text-align:center}
-#fishes{display:flex;align-items:center;gap:6px;font:400 28px/1 "Caveat Brush",cursive}
-#fishes svg{width:34px;height:20px;display:block}
-#bow{width:40px;height:26px;clip-path:polygon(0 0,50% 36%,100% 0,100% 100%,50% 64%,0 100%);background:linear-gradient(90deg,var(--red) var(--full,0%),#d9d4cd var(--full,0%))}
-#streak{position:fixed;top:78px;left:0;right:0;text-align:center;pointer-events:none;font:400 34px/1 "Caveat Brush",cursive}
-#streak span{display:inline-block;background:var(--red);color:#fff;padding:5px 16px 7px;border-radius:12px 9px 13px 8px}
-#streak i{display:block;height:5px;margin:5px auto 0;background:var(--red);border-radius:3px;outline:2px solid var(--card)}
+#fishes{display:flex;align-items:center;gap:10px;font:400 38px/1 "Caveat Brush",cursive}
+#fishes svg{width:44px;height:26px;display:block}
 nav{position:fixed;top:12px;right:14px;display:flex;gap:8px;z-index:2}
 button{font:400 23px/1 "Caveat Brush","Comic Sans MS",cursive;min-height:48px;padding:0 22px;border:2.5px solid var(--ink);border-radius:14px 10px 15px 9px;background:var(--red);color:#fff;cursor:pointer}
 button:hover{background:#b81839}
@@ -42,7 +37,7 @@ nav svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:curren
 #card button{margin-top:18px}
 #ready{padding-top:0}
 #final{display:flex;justify-content:center;gap:26px;margin-top:14px}
-#final b{display:block;font-size:42px;color:var(--red)}
+#final b{display:block;font-size:64px;color:var(--red)}
 #credit{font-size:16px;margin-top:14px}
 #card .link{min-height:44px;margin:0;padding:0 8px;border:0;background:none;color:var(--blue);font:inherit;text-decoration:underline}
 #over h2{font-size:40px}
@@ -55,13 +50,12 @@ nav svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:curren
 #pads .on{background:var(--red);color:#fff}
 #goL{left:14px;width:min(21vw,96px)}#goR{left:calc(22px + min(21vw,96px));width:min(21vw,96px)}#goJ{right:14px;width:min(38vw,170px)}
 @media(orientation:portrait){#card:has(#ready:not([hidden])){top:43%}}
-@media(max-height:480px){h1{font-size:44px}h2{font-size:36px}body{font-size:17px;line-height:1.25}#card{width:min(520px,calc(100vw - 32px));padding:14px 22px 16px}#card button{margin-top:10px}p{margin-top:6px}#streak{top:16px}#final b{font-size:32px}#final{margin-top:8px}}
+@media(max-height:480px){h1{font-size:44px}h2{font-size:36px}body{font-size:17px;line-height:1.25}#card{width:min(520px,calc(100vw - 32px));padding:14px 22px 16px}#card button{margin-top:10px}p{margin-top:6px}#final b{font-size:32px}#final{margin-top:8px}}
 </style>
 </head>
 <body>
 <canvas id="c" role="img" aria-label="Duszek, a cat with a red bow on its tail, jumping up between cat beds and tree branches"></canvas>
-<div id="hud" hidden><span id="ledge">0</span><span id="fishes"><svg viewBox="0 0 34 20"><path d="M2 10Q12 0 24 9l8-6q-3 7 0 14l-8-6Q12 20 2 10z" fill="#2f8fd0" stroke="#2b2733" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9" r="1.500" fill="#2b2733"/></svg><b id="caught">0</b></span><span id="bow"></span></div>
-<div id="streak" hidden><span></span><i></i></div>
+<div id="hud" hidden><span id="fishes"><svg viewBox="0 0 34 20"><path d="M2 10Q12 0 24 9l8-6q-3 7 0 14l-8-6Q12 20 2 10z" fill="#2f8fd0" stroke="#2b2733" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="9" r="1.500" fill="#2b2733"/></svg><b id="caught">0</b></span></div>
 <nav>
   <button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path id="waves" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path id="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
   <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
@@ -84,7 +78,7 @@ nav svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:curren
   <section id="paused" hidden><h2 data-t="paused"></h2><button id="resume" data-t="resume"></button></section>
   <section id="over" hidden aria-live="polite">
     <h2 id="verdict"></h2>
-    <div id="final"><div><b id="fs">0</b><span data-t="score"></span></div><div><b id="fl">0</b><span data-t="height"></span></div><div><b id="fk">0</b><span data-t="caught"></span></div></div>
+    <div id="final"><div><b id="fk">0</b><span data-t="caught"></span></div></div>
     <p id="fb"></p>
     <button id="again" data-t="again"></button>
   </section>
@@ -98,30 +92,29 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---- tuning (units: the picture is 400 wide; heights count upwards) ---------
-const GAP = 74, GRAVITY = 1950, JUMP = 645, BOOST = .8, TOP_SPEED = 430, TWIRL = 800, CAT = 15, TRUNK = 26, FULL = 5;
+const GAP = 125, GRAVITY = 1950, JUMP = 795, BOOST = .65, TOP_SPEED = 430, CAT = 15, TRUNK = 26, HOLDS = 3, SKYBAND = 30;   // HOLDS: seconds before a branch breaks
 const LEFT = TRUNK + CAT, RIGHT = PAGE - TRUNK - CAT;
-const climb = t => Math.min(118, 18 + t * .6);                     // how fast the view rises on its own
-const bedWidth = n => Math.max(92, 150 - n * .35), branchLength = n => Math.max(118, 190 - n * .4);
+const climb = t => Math.min(92, 16 + t * .45);                     // how fast the view rises on its own
+const bedWidth = n => Math.max(96, 150 - n * .6), branchLength = n => Math.max(125, 190 - n * .7);
 
 // ---- state -----------------------------------------------------------------
-const newRun = () => ({mode: 'ready', x: 200, y: 0, vx: 0, vy: 0, face: 1, ground: 0, from: 0, top: 0, t: 0, slow: 0, cam: -130, fish: 0,
-  streak: 0, hops: 0, left: 0, longest: 0, bonus: 0, charge: 0, spin: 0, stride: 0, coyote: 0, want: 0, ledges: []});
+const newRun = () => ({mode: 'ready', x: 200, y: 0, vx: 0, vy: 0, face: 1, ground: 0, top: 0, t: 0, slow: 0, cam: -130, fish: 0,
+  stride: 0, coyote: 0, want: 0, ledges: []});
 let tilt = 0;
-let P = newRun(), S = 1, X0 = 0, VH = 800, bits = [], notes = [], rope = [], boil = 0, clock = 0, overAt = 0, squash = 0;
+let P = newRun(), S = 1, X0 = 0, VH = 800, bits = [], rope = [], boil = 0, clock = 0, overAt = 0, squash = 0;
 const keys = {l: false, r: false, j: false}, touch = new Map();
-let best = 0, bestLedge = 0, lang = 'pl', sound = true;
-try { best = +localStorage.getItem('duszek-best') || 0; bestLedge = +localStorage.getItem('duszek-ledge') || 0; if (localStorage.getItem('duszek-lang') === 'en') lang = 'en'; sound = localStorage.getItem('duszek-sound') !== 'off'; } catch {}
+let best = 0, lang = 'pl', sound = true;
+try { best = +localStorage.getItem('duszek-fish') || 0; if (localStorage.getItem('duszek-lang') === 'en') lang = 'en'; sound = localStorage.getItem('duszek-sound') !== 'off'; } catch {}
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const score = () => P.top * 10 + P.bonus;
 
 // ---- words -----------------------------------------------------------------
 const WORDS = {
-  pl: {how: 'Wskakuj z trawy na legowiska i gałęzie, coraz wyżej! Im szybciej biegniesz, tym wyżej skaczesz.', fish: 'Zbieraj rybki! Pięć rybek ładuje kokardę na dodatkowy skok w powietrzu.',
+  pl: {how: 'Wskakuj z trawy na legowiska i gałęzie, coraz wyżej! Im szybciej biegniesz, tym wyżej skaczesz.', fish: 'Zbieraj rybki! Uważaj na gałęzie: łamią się po 3 sekundach albo gdy z nich zeskoczysz.',
     touch: 'Lewy kciuk biega, prawy skacze.', keys: 'Strzałki: bieg. Spacja: skok.', go: 'Skaczemy!', credit: 'Pomysł i rysunki: dzieci.', other: 'English', paused: 'Pauza', resume: 'Gramy dalej', again: 'Jeszcze raz',
-    fell: 'Spadł na cztery łapy!', record: 'Nowy rekord!', score: 'Punkty', height: 'Wysokość', caught: 'Rybki', best: (a, b) => `Rekord: ${a}. Najwyżej: ${b}.`, streak: 'Seria', cheers: ['Nieźle!', 'Super!', 'Ekstra!', 'Mrrrau!', 'Kosmos!'], sound: 'Dźwięk', pause: 'Pauza'},
-  en: {how: 'Jump from the grass onto cat beds and branches, higher and higher! The faster you run, the higher you jump.', fish: 'Collect fish! Five of them charge the bow for one extra jump in mid-air.',
+    fell: 'Spadł na cztery łapy!', record: 'Nowy rekord!', caught: 'Rybki', best: n => `Rekord: ${n}`, sound: 'Dźwięk', pause: 'Pauza'},
+  en: {how: 'Jump from the grass onto cat beds and branches, higher and higher! The faster you run, the higher you jump.', fish: 'Collect fish! Watch out for branches: they break after 3 seconds, or when you jump off.',
     touch: 'Left thumb runs, right thumb jumps.', keys: 'Arrow keys run, Space jumps.', go: "Let's jump!", credit: 'Idea and drawings: kids.', other: 'Polski', paused: 'Paused', resume: 'Carry on', again: 'Jump again',
-    fell: 'Landed on its paws!', record: 'New best!', score: 'Score', height: 'Height', caught: 'Fish', best: (a, b) => `Best score: ${a}. Highest: ${b}.`, streak: 'Streak', cheers: ['Nice!', 'Super!', 'Amazing!', 'Purrfect!', 'Out of this world!'], sound: 'Sound', pause: 'Pause'}};
+    fell: 'Landed on its paws!', record: 'New best!', caught: 'Fish', best: n => `Best: ${n}`, sound: 'Sound', pause: 'Pause'}};
 let W = WORDS[lang];
 function speak(l) {
   lang = l; W = WORDS[l]; save('duszek-lang', l); document.documentElement.lang = l;
@@ -156,36 +149,39 @@ function scratch(f, vol, len, when = 0) {
   const s = ac.createBufferSource(), b = ac.createBiquadFilter(), t = ac.currentTime + when;
   s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 1.4; s.connect(b); b.connect(env(vol, len, when)); s.start(t); s.stop(t + len);
 }
-const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const sfx = {
   jump: v => { scratch(1800 + v * 900, .1, .09); tone(230 + v * 120, 420 + v * 330, .1, .16); },
   land: () => scratch(700, .1, .06),
   wall: () => tone(170, 110, .12, .09),
-  skip: n => { const f = 392 * 2 ** (STEPS[Math.min(n, 10)] / 12); tone(f, f, .12, .3); tone(f * 2, f * 2, .04, .2); },
   spool: () => { tone(880, 880, .09, .1); tone(1320, 1320, .09, .22, .07); },
-  twirl: () => { tone(420, 1500, .12, .35, 0, 'sine'); scratch(3000, .1, .3); },
-  cheer: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .09, .24, i * .06)),
+  creak: () => { scratch(420, .14, .1); tone(150, 120, .05, .1, 0, 'square'); },
+  snap: () => { scratch(1500, .4, .07); scratch(500, .3, .22, .04); tone(240, 70, .12, .2); },
   over: () => { tone(520, 160, .13, .45); scratch(600, .16, .12, .42); tone(660, 880, .08, .14, .55); }
 };
 
 // ---- rules -----------------------------------------------------------------
 // The first five platforms follow the kids' drawing; after that they are random but always within reach.
-const PLAN = [{kind: 'grass', x: 200, w: PAGE}, {kind: 'bed', x: 118, w: 150}, {kind: 'branch', side: 1, w: 178}, {kind: 'bed', x: 222, w: 140, slide: 46}, {kind: 'branch', side: -1, w: 178}, {kind: 'bed', x: 228, w: 130, lift: 18}];
+const PLAN = [{kind: 'grass', x: 200, w: PAGE}, {kind: 'bed', x: 118, w: 150}, {kind: 'branch', side: 1, w: 178}, {kind: 'bed', x: 222, w: 140, slide: 46}, {kind: 'branch', side: -1, w: 178}, {kind: 'bed', x: 228, w: 130, lift: 16}];
 function addLedge() {
   const last = P.ledges[P.ledges.length - 1], n = last ? last.n + 1 : 0, near = (w, pad = 0) => clamp(last.x + (Math.random() * 2 - 1) * 160, TRUNK + w / 2 + 4 + pad, PAGE - TRUNK - w / 2 - 4 - pad);
   let l = PLAN[n] && {...PLAN[n]};
-  if (!l && n % 50 === 0) l = {kind: 'bed', x: 200, w: 250};
-  if (!l && Math.random() < .42) {
+  if (!l && n % SKYBAND === 0) l = {kind: 'bed', x: 200, w: 230};
+  if (!l && last.kind !== 'branch' && Math.random() < .7) {                // never two branches in a row: a broken one can always be jumped over
     const w = branchLength(n) * (.85 + Math.random() * .3), side = [Math.random() < .5 ? -1 : 1]; side.push(-side[0]);
-    const ok = side.find(d => Math.abs((d < 0 ? TRUNK + w / 2 : PAGE - TRUNK - w / 2) - last.x) < 165 && !(last.kind === 'branch' && last.side === d));
+    const ok = side.find(d => Math.abs((d < 0 ? TRUNK + w / 2 : PAGE - TRUNK - w / 2) - last.x) < 175);
     if (ok) l = {kind: 'branch', side: ok, w};
   }
   if (!l) {
     const w = bedWidth(n) * (.85 + Math.random() * .3), k = Math.random(), often = Math.min(.38, .16 + n * .002);
-    l = k < often ? {kind: 'bed', x: near(w, 44), w, slide: 44} : k < often * 1.7 && !last.lift ? {kind: 'bed', x: near(w), w, lift: 18} : {kind: 'bed', x: near(w), w};
+    l = k < often ? {kind: 'bed', x: near(w, 44), w, slide: 44} : k < often * 1.7 && !last.lift ? {kind: 'bed', x: near(w), w, lift: 16} : {kind: 'bed', x: near(w), w};
   }
   if (l.kind === 'branch') l.x = l.side < 0 ? TRUNK + l.w / 2 : PAGE - TRUNK - l.w / 2;
-  P.ledges.push({slide: 0, lift: 0, ...l, n, fish: l.kind === 'bed' && (n < 6 || Math.random() < .75), look: Math.floor(Math.random() * 4)});
+  P.ledges.push({slide: 0, lift: 0, ...l, n, fish: l.kind === 'bed' && (n < 6 || Math.random() < .85), look: Math.floor(Math.random() * 4), stood: 0, broken: 0});
+}
+function snap(l) {                                                 // the branch breaks at the zigzag and drops
+  if (l.kind !== 'branch' || l.broken) return;
+  l.broken = P.t || .001; sfx.snap(); const x = l.side < 0 ? TRUNK + 8 : PAGE - TRUNK - 8;
+  for (let i = 0; i < 14; i++) bits.push({x: x + (Math.random() - .5) * 14, y: top(l) - 8, vx: -l.side * Math.random() * 170, vy: Math.random() * 190 - 30, r: 1.500 + Math.random() * 2.500, t: 0, life: .7, col: i % 3 ? '#cf7f2a' : '#a3cf3b'});
 }
 const at = l => l.slide ? l.x + Math.sin(P.t * 1.2 + l.n) * l.slide : l.x;
 const top = l => l.n * GAP + (l.lift ? Math.sin(P.t * 1.4 + l.n) * l.lift : 0);
@@ -197,33 +193,11 @@ const direction = () => {
 const holding = () => keys.j || [...touch.values()].includes('j');
 
 function leap() {
+  const l = P.ledges.find(q => q.n === P.ground); if (l) snap(l);
   P.vy = JUMP + Math.abs(P.vx) * BOOST; P.ground = -1; P.coyote = P.want = 0; squash = -1;
   sfx.jump(Math.abs(P.vx) / TOP_SPEED); dust(5);
 }
-function twirl() {
-  P.charge = 0; P.vy = TWIRL; P.vx = (direction() || P.face) * Math.max(260, Math.abs(P.vx)); P.spin = 1; P.want = 0; sfx.twirl();
-  for (let i = 0; i < 14; i++) bits.push({x: P.x, y: P.y + 24, vx: Math.cos(i / 14 * TAU) * 190, vy: Math.sin(i / 14 * TAU) * 190, r: 3, t: 0, life: .5, col: RED});
-}
-function endStreak() {
-  if (P.hops >= 2) {
-    const gain = P.streak * P.hops * 2; P.bonus += gain;
-    const word = W.cheers[P.streak >= 35 ? 4 : P.streak >= 20 ? 3 : P.streak >= 12 ? 2 : P.streak >= 6 ? 1 : 0];
-    notes.push({text: word, more: '+' + gain, y: P.y + 90, t: 0});
-    if (P.streak >= 6) { P.charge = Math.min(FULL, P.charge + 2); sfx.cheer(); }
-  }
-  P.streak = P.hops = P.left = 0;
-}
-function land(l) {
-  const d = l.n - P.from;
-  P.y = top(l); P.vy = 0; P.ground = l.n; P.spin = 0; squash = 1; sfx.land();
-  if (d >= 2) { P.streak += d; P.hops++; P.left = 2.5; P.longest = Math.max(P.longest, P.streak); sfx.skip(P.hops); }
-  else if (d !== 0) endStreak();
-  P.from = l.n;
-  if (l.n > P.top) {
-    P.top = l.n;
-    if (l.n % 50 === 0) { notes.push({text: l.n + '!', more: '', y: P.y + 130, t: 0}); sfx.cheer(); }
-  }
-}
+function land(l) { P.y = top(l); P.vy = 0; P.ground = l.n; P.top = Math.max(P.top, l.n); squash = 1; sfx.land(); }
 function step(dt) {
   P.t += dt; squash *= Math.exp(-dt * 11);
   const dir = direction(), on = P.ground >= 0;
@@ -237,41 +211,37 @@ function step(dt) {
     if (Math.abs(P.vx) > 130 && !on) { P.vx *= -.88; P.face = Math.sign(P.vx); sfx.wall(); } else P.vx = 0;
   }
   // stand, jump, fall
-  P.want = Math.max(0, P.want - dt); P.coyote = Math.max(0, P.coyote - dt); P.spin = Math.max(0, P.spin - dt * 2.1);
+  P.want = Math.max(0, P.want - dt); P.coyote = Math.max(0, P.coyote - dt);
   if (on) {
     const l = P.ledges.find(q => q.n === P.ground), was = at(l);
     if (l.slide) P.x = clamp(P.x + Math.cos(P.t * 1.2 + l.n) * l.slide * 1.2 * dt, LEFT, RIGHT);
     P.y = top(l);
-    if (Math.abs(P.x - was) > l.w / 2 + 9) { P.ground = -1; P.coyote = .09; }
+    if (Math.abs(P.x - was) > l.w / 2 + 9) { P.ground = -1; P.coyote = .09; snap(l); }
     else if (P.want || holding()) leap();
+    else if (l.kind === 'branch') {
+      const s = l.stood; l.stood += dt; if (l.stood >= HOLDS) { P.ground = -1; P.coyote = .09; snap(l); } else if (Math.floor(s * 2) !== Math.floor(l.stood * 2) && l.stood > .9) sfx.creak();
+    }
   } else {
     if (P.want && P.coyote) leap();
     const y0 = P.y; P.vy = Math.max(-900, P.vy - GRAVITY * dt); P.y += P.vy * dt;
-    if (P.vy <= 0) for (const l of P.ledges) { const h = top(l); if (y0 + 1 >= h && P.y <= h && Math.abs(P.x - at(l)) < l.w / 2 + 9) { land(l); break; } }
-    if (P.ground < 0 && P.want && P.charge === FULL && !soft()) twirl();
+    if (P.vy <= 0) for (const l of P.ledges) { const h = top(l); if (!l.broken && y0 + 1 >= h && P.y <= h && Math.abs(P.x - at(l)) < l.w / 2 + 9) { land(l); break; } }
   }
   for (const l of P.ledges) if (l.fish && Math.hypot(P.x - at(l), P.y - top(l)) < 36) {
-    l.fish = false; P.fish++; P.bonus += 10; P.charge = Math.min(FULL, P.charge + 1); sfx.spool();
+    l.fish = false; P.fish++; sfx.spool();
     for (let i = 0; i < 9; i++) bits.push({x: at(l), y: top(l) + 20, vx: Math.cos(i * .7) * 130, vy: 70 + Math.sin(i * .7) * 130, r: 2.500, t: 0, life: .5, col: i % 2 ? '#2f8fd0' : '#ffcf4a'});
   }
-  if (P.streak && (P.left -= dt) <= 0) endStreak();
   // the view follows the cat up, and once the climb is under way it also rises by itself
   P.cam += Math.max(0, P.y - VH * .42 - P.cam) * Math.min(1, dt * 7);
-  if (P.top >= 6) { P.slow += dt; P.cam += climb(P.slow) * dt; }
+  if (P.top >= 5) { P.slow += dt; P.cam += climb(P.slow) * dt; }
   while (P.ledges.length < 3 || P.ledges[P.ledges.length - 1].n * GAP < P.cam + VH + 200) addLedge();
   while (P.ledges.length > 3 && P.ledges[1].n * GAP < P.cam - 140) P.ledges.shift();
   if (P.y < P.cam - 48) finish();
 }
-// a jump pressed just above a ledge should wait for the landing, not spend the bow
-const soft = () => P.vy < 0 && P.ledges.some(l => { const h = P.y - top(l); return h > 0 && h < 46 && Math.abs(P.x + P.vx * .06 - at(l)) < l.w / 2 + 9; });
 function finish() {
-  endStreak(); P.mode = 'over'; overAt = performance.now(); sfx.over();
-  const s = score(), record = s > best;
-  if (record) { best = s; save('duszek-best', s); }
-  if (P.top > bestLedge) { bestLedge = P.top; save('duszek-ledge', P.top); }
-  $('verdict').textContent = record ? W.record : W.fell;
-  $('fs').textContent = s; $('fl').textContent = P.top; $('fk').textContent = P.fish;
-  $('fb').textContent = W.best(best, bestLedge);
+  P.mode = 'over'; overAt = performance.now(); sfx.over();
+  const record = P.fish > best;
+  if (record) { best = P.fish; save('duszek-fish', best); }
+  $('verdict').textContent = record ? W.record : W.fell; $('fk').textContent = P.fish; $('fb').textContent = W.best(best);
   ui();
 }
 function dust(n) { for (let i = 0; i < n; i++) bits.push({x: P.x + (Math.random() - .5) * 24, y: P.y + 3, vx: (Math.random() - .5) * 110, vy: 20 + Math.random() * 60, r: 1.5 + Math.random() * 2, t: 0, life: .35, col: '#8d8796'}); }
@@ -285,7 +255,7 @@ function ui() {
   $('waves').style.display = sound ? '' : 'none'; $('cross').style.display = sound ? 'none' : ''; $('mute').setAttribute('aria-pressed', sound);
 }
 const release = () => { keys.l = keys.r = keys.j = false; touch.clear(); lamps(); };
-function begin() { P = newRun(); bits = []; notes = []; rope = []; release(); while (P.ledges.length < 16) addLedge(); P.mode = 'play'; tilt = 0; document.activeElement?.blur(); ui(); }
+function begin() { P = newRun(); bits = []; rope = []; release(); while (P.ledges.length < 16) addLedge(); P.mode = 'play'; tilt = 0; document.activeElement?.blur(); ui(); }
 function pause() { if (P.mode === 'play') { P.mode = 'paused'; release(); ui(); } }
 function resume() { if (P.mode === 'paused') { P.mode = 'play'; document.activeElement?.blur(); ui(); } }
 function primary() { if (P.mode === 'ready') begin(); else if (P.mode === 'paused') resume(); else if (P.mode === 'over' && !$('card').hidden) begin(); }
@@ -348,14 +318,14 @@ function bowShape(size, turn) {
 }
 const TAIL = [-25, -39];
 function drawCat(o) {
-  const {air = 0, stride = 0, blink = false, wag = 0, glow = false, speed = 0} = o, swing = Math.sin(stride / 11) * Math.min(1, speed / 120) * .75;
+  const {air = 0, stride = 0, blink = false, wag = 0, speed = 0} = o, swing = Math.sin(stride / 11) * Math.min(1, speed / 120) * .75;
   c.lineJoin = c.lineCap = 'round';
   const back = air > 0 ? 1.100 : air < 0 ? .35 : swing, front = air > 0 ? -1.150 : air < 0 ? -.45 : -swing, b2 = air ? back * .7 : -back * .8, f2 = air ? front * .75 : -front * .8;
   // tail and bow
   c.save(); c.translate(-16, -20); c.rotate(wag); c.translate(16, 20);
   trace([[-15, -20], [-20.500, -24], [-23, -31], TAIL], false, .3, 20); pen(7.500, WHITE); pen(4.600); pen(1.600, WHITE);
-  c.translate(...TAIL); if (glow) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + boil, r = 15 + shaky(i) * 3; c.moveTo(Math.cos(a) * r, Math.sin(a) * r); c.lineTo(Math.cos(a) * (r + 5), Math.sin(a) * (r + 5)); } pen(2, '#f2a413'); }
-  bowShape(glow ? 1.200 : 1, wag); c.restore();
+  c.translate(...TAIL);
+  bowShape(1.100, wag); c.restore();
   // body
   trace(BODY, true, .35); pen(5, WHITE);
   for (const under of [true, false]) { paw(-15.500, -8, 8, back, 70, under); paw(-10.500, -8, 8, b2, 76, under); paw(11, -10, 7.500, f2, 82, under); paw(15.200, -10, 10, front, 88, under); }
@@ -378,7 +348,7 @@ const SKY = [['#a9ddf3', '#fdf6dd'], ['#ffd49a', '#fff0cf'], ['#f0a0b8', '#ffd6b
 const box = (x, y, w, h, r, col) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = col; c.fill(); };
 const wrap = (v, m) => ((v % m) + m) % m;
 function sky() {
-  const z = clamp((P.cam + 130) / (50 * GAP), 0, 4), i = Math.min(3, Math.floor(z)), f = z - i, l = -X0 / S, wide = PAGE - 2 * l;
+  const z = clamp((P.cam + 130) / (SKYBAND * GAP), 0, 4), i = Math.min(3, Math.floor(z)), f = z - i, l = -X0 / S, wide = PAGE - 2 * l;
   const g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, mix(SKY[i][0], SKY[i + 1][0], f)); g.addColorStop(1, mix(SKY[i][1], SKY[i + 1][1], f)); c.fillStyle = g; c.fillRect(l, 0, wide, VH);
   c.lineCap = c.lineJoin = 'round';
   const night = clamp(z - 2.200, 0, 1), day = clamp(2 - z, 0, 1);
@@ -405,15 +375,26 @@ function woods() {
 }
 function leaf(x, y, turn, s = 1) { c.save(); c.translate(x, y); c.rotate(turn); c.scale(s, s); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-8, -8, 0, -19); c.quadraticCurveTo(8, -8, 0, 0); ink('#a3cf3b'); pen(1.500, '#4f7d1e'); c.beginPath(); c.moveTo(0, -1); c.lineTo(0, -13); pen(1, '#4f7d1e'); c.restore(); }
 function branch(l) {
-  const w = l.w, up = w * (.46 + l.look * .04); c.scale(-l.side, 1); c.translate(-w / 2, 0);
+  const w = l.w; c.scale(-l.side, 1); c.translate(-w / 2, 0);
+  const zig = () => { for (let i = 0; i < 8; i++) c.lineTo(i % 2 ? 11 : 5, -3.300 + i * 3.300); };
+  const half = (far, f) => { c.save(); c.beginPath(); zig(); c.lineTo(far, 24); if (far > 0) { c.lineTo(far, 60); c.lineTo(far, -60); c.lineTo(5, -60); } else c.lineTo(far, -5); c.closePath(); c.clip(); f(); c.restore(); };
+  const crack = () => { c.beginPath(); for (let i = 0; i < 6; i++) c[i ? 'lineTo' : 'moveTo'](i % 2 ? 11 : 5, i * 3.300); pen(2 + l.stood * .6, INK); };   // the zigzag from the drawing
+  if (l.broken) {
+    half(-14, () => timber(l)); crack(); const t = P.t - l.broken; if (t > 1.300) return;
+    c.save(); c.globalAlpha = clamp((1.300 - t) * 3, 0, 1); c.translate(8, 8 + 650 * t * t); c.rotate(t * .9); c.translate(-8, -8); half(w + 60, () => timber(l)); crack(); c.restore(); return;
+  }
+  if (l.stood && P.ground === l.n) c.rotate((calm ? 0 : Math.sin(clock * 38) * .006 * l.stood) + l.stood * .012);   // it bends and trembles first
+  timber(l); crack();
+}
+function timber(l) {
+  const w = l.w, up = w * (.46 + l.look * .04);
   c.beginPath(); c.moveTo(w * .16, 10); c.lineTo(w * .16 + 17, 31); c.lineTo(w * .16 + 9, 11); ink('#e59c3a'); pen(1.600, '#8a5520'); leaf(w * .16 + 13, 26, 2.700, .95); if (l.look % 2) leaf(w * .16 + 17, 30, 1.900, .8);
   c.beginPath(); c.moveTo(up, 3); c.lineTo(up + 32, -18); c.lineTo(up + 13, 3); ink('#e59c3a'); pen(1.600, '#8a5520'); leaf(up + 18, -9, -.35); leaf(up + 26, -11, 1.900, .85);
   const shape = () => { c.beginPath(); c.moveTo(-12, -1); c.lineTo(w * .55, 0); c.lineTo(w, 1.500); c.quadraticCurveTo(w * .6, 8, w * .3, 13); c.lineTo(-12, 19); };
   shape(); ink('#efa940'); c.save(); c.clip(); c.beginPath(); for (let i = 0; i < 5; i++) { c.moveTo(-12, 3 + i * 3.700); c.lineTo(w * (.9 - i * .15), 2 + i * 2.200); } pen(1.500, '#d98828'); c.restore(); shape(); pen(1.900, '#8a5520');
-  c.beginPath(); for (let i = 0; i < 6; i++) c[i ? 'lineTo' : 'moveTo'](i % 2 ? 11 : 5, 0 + i * 3.300); pen(2, INK);              // the zigzag where branch meets tree
 }
 function bed(l) {
-  const w = l.w, h = l.n % 50 ? 27 : 34, d = w / 2, shape = () => { c.beginPath(); c.moveTo(-d + 4, 0); c.lineTo(d - 4, 0); c.quadraticCurveTo(d + 2, 2, d, 10); c.quadraticCurveTo(d - 2, h, d - 13, h); c.lineTo(-d + 13, h); c.quadraticCurveTo(-d + 2, h, -d, 10); c.quadraticCurveTo(-d - 2, 2, -d + 4, 0); c.closePath(); };
+  const w = l.w, h = l.n % SKYBAND ? 27 : 34, d = w / 2, shape = () => { c.beginPath(); c.moveTo(-d + 4, 0); c.lineTo(d - 4, 0); c.quadraticCurveTo(d + 2, 2, d, 10); c.quadraticCurveTo(d - 2, h, d - 13, h); c.lineTo(-d + 13, h); c.quadraticCurveTo(-d + 2, h, -d, 10); c.quadraticCurveTo(-d - 2, 2, -d + 4, 0); c.closePath(); };
   shape(); pen(6, WHITE); ink('#5d5666'); c.save(); c.clip(); c.beginPath(); for (let y = 2; y < h; y += 3.400) { c.moveTo(-d, y + (fixed(y, l.n) - .5) * 3); c.lineTo(d, y + (fixed(y, l.n + 1) - .5) * 3); } pen(1.500, '#3d3747'); c.restore(); shape(); pen(1.900);
   c.beginPath(); c.ellipse(0, h / 2 + 1, d - 13, h / 2 - 5, 0, 0, TAU); ink(['#efeaf2', '#ffd9e0', '#d9f0e6', '#fde9bd'][l.look]); pen(1.500);
   c.beginPath(); c.moveTo(-d * .3, h / 2 + 2); c.quadraticCurveTo(-d * .1, h / 2 - 4, d * .12, h / 2); c.moveTo(d * .3, h / 2 - 4); c.lineTo(d * .32, h / 2 + 4); pen(1.200, '#97909f');
@@ -434,12 +415,11 @@ function drawLedge(l) {
   const y = Y(top(l)); if (y < -60 || y > VH + 60) return;
   c.lineJoin = c.lineCap = 'round'; c.save(); c.translate(at(l), y); ({grass, branch, bed})[l.kind](l); c.restore();
   c.save(); c.translate(at(l), y);
-  if (l.n % 10 === 0 && l.n) { const big = l.n % 50 === 0, ty = l.kind === 'bed' ? (big ? 26 : 20) + (l.lift ? 14 : 0) : 13; c.font = '400 18px "Caveat Brush",cursive'; const tw = c.measureText(l.n).width + 16; box(-tw / 2, ty, tw, 22, 6, WHITE); c.beginPath(); c.roundRect(-tw / 2, ty, tw, 22, 6); pen(1.600); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(l.n, 0, ty + 17); }
   if (l.fish) { c.translate(0, -17 + (calm ? 0 : Math.sin(clock * 4 + l.n) * 2.500)); drawFish(l.look % 2); }
   c.restore();
 }
-function ribbon(dt) {                                              // the streamer that trails from the bow and grows with the streak
-  const lean = P.vx / TOP_SPEED * .12, bx = P.x + P.face * TAIL[0] * 1.150, by = P.y - TAIL[1] * 1.150 - lean * P.face * 10, n = 5 + Math.min(16, P.streak);
+function ribbon(dt) {                                              // the streamer that trails from the bow and grows with every fish
+  const lean = P.vx / TOP_SPEED * .12, bx = P.x + P.face * TAIL[0] * 1.150, by = P.y - TAIL[1] * 1.150 - lean * P.face * 10, n = 5 + Math.min(18, P.fish);
   while (rope.length < n) rope.push(rope.length ? {...rope[rope.length - 1]} : {x: bx, y: by}); if (rope.length > n) rope.length--;
   rope[0].x = bx; rope[0].y = by;
   for (let i = 1; i < rope.length; i++) { const a = rope[i - 1], b = rope[i]; b.y -= 55 * dt; b.x += (Math.sin(clock * 6 - i * .7) * 14 - P.face * 22) * dt; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, 6.500 / d); b.x = a.x + dx * k; b.y = a.y + dy * k; }
@@ -455,14 +435,10 @@ function draw(dt) {
     c.save(); c.translate(P.x, Y(P.y)); const k = 1.150; c.scale(P.face * k * (1 + squash * .13), k * (1 - squash * .13)); 
     const aim = P.ground < 0 ? (P.vy > 0 ? -.55 * Math.min(1, P.vy / 500) : .22) * Math.min(1, .35 + Math.abs(P.vx) / 200) : Math.abs(P.vx) / TOP_SPEED * -.08; tilt += (aim - tilt) * Math.min(1, dt * 14);   // nose up when leaping, as they drew it
     c.translate(0, -18); c.rotate(tilt); c.translate(0, 18);
-    if (P.spin) { c.translate(0, -20); c.rotate(-P.spin * TAU); c.translate(0, 20); }
-    drawCat({air: P.ground >= 0 ? 0 : P.vy, stride: P.stride, speed: P.ground >= 0 ? Math.abs(P.vx) : 0, blink: clock % 3.400 < .12, wag: Math.sin(clock * 4) * .09, glow: P.charge === FULL}); c.restore(); c.globalAlpha = 1;
+    drawCat({air: P.ground >= 0 ? 0 : P.vy, stride: P.stride, speed: P.ground >= 0 ? Math.abs(P.vx) : 0, blink: clock % 3.400 < .12, wag: Math.sin(clock * 4) * .09}); c.restore(); c.globalAlpha = 1;
   }
   bits = bits.filter(b => (b.t += dt) < b.life);
   for (const b of bits) { b.vy -= 500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = 1 - b.t / b.life; c.beginPath(); c.arc(b.x, Y(b.y), b.r, 0, TAU); ink(b.col); }
-  notes = notes.filter(n => (n.t += dt) < 1.500);
-  c.textAlign = 'center'; c.lineJoin = 'round';
-  for (const n of notes) { const y = Math.max(150, Y(n.y + n.t * 40)); c.globalAlpha = Math.min(1, (1.500 - n.t) * 3); c.font = '400 44px "Caveat Brush",cursive'; c.lineWidth = 9; c.strokeStyle = WHITE; c.fillStyle = RED; c.strokeText(n.text, 200, y); c.fillText(n.text, 200, y); if (n.more) { c.font = '400 28px "Caveat Brush",cursive'; c.strokeText(n.more, 200, y + 32); c.fillStyle = INK; c.fillText(n.more, 200, y + 32); } }
   c.globalAlpha = 1; c.restore();
 }
 function resize() {
@@ -473,15 +449,13 @@ function resize() {
 }
 
 // ---- loop --------------------------------------------------------------------
-let before = 0, shown = '';
+let before = 0, shown = -1;
 function frame(now) {
   const dt = Math.min(.05, (now - before) / 1000 || 0), live = P.mode !== 'paused'; before = now;
   if (live) { clock += dt; boil = calm ? 0 : Math.floor(clock * 7) % 4; }
   if (P.mode === 'play') { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n && P.mode === 'play'; i++) step(dt / n); }
   draw(live ? dt : 0);
-  const text = [P.top, P.charge, P.streak, P.fish, lang].join();
-  if (text !== shown) { shown = text; $('ledge').textContent = P.top; $('caught').textContent = P.fish; $('bow').style.setProperty('--full', P.charge / FULL * 100 + '%'); $('streak').firstElementChild.textContent = W.streak + ' ' + P.streak; }
-  $('streak').hidden = P.mode !== 'play' || P.hops < 2; $('streak').lastElementChild.style.width = clamp(P.left / 2.500, 0, 1) * 130 + 'px';
+  if (P.fish !== shown) $('caught').textContent = shown = P.fish;
   if (P.mode === 'over' && $('card').hidden && now - overAt > 800) $('card').hidden = false;
   requestAnimationFrame(frame);
 }
