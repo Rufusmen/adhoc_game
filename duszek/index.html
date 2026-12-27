@@ -36,6 +36,17 @@ nav svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:curren
 #card{position:fixed;left:50%;top:50%;width:min(370px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:auto;padding:22px 26px 24px;text-align:center;transform:translate(-50%,-50%) rotate(-1deg);background:var(--card);border:2.5px solid var(--ink);border-radius:20px 14px 22px 12px;box-shadow:0 10px 0 rgba(20,14,40,.28)}
 #card button{margin-top:18px}
 #ready{padding-top:0}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
+#card .alt{background:var(--card);color:var(--ink);padding:0 15px}#card .alt:hover{background:#f3ecdd}
+#entry{margin-top:10px}#card #entry button{margin-top:6px}
+input{font:400 22px/1 "Patrick Hand","Comic Sans MS",cursive;width:170px;min-height:48px;margin-top:6px;padding:0 12px;border:2.5px solid var(--ink);border-radius:12px 9px 13px 8px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text;touch-action:auto}
+input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#note:empty{display:none}#note{font-size:17px;line-height:1.2}
+#list{margin:10px 0 0;padding:0;list-style:none;counter-reset:n;text-align:left}
+#list li{counter-increment:n;display:flex;gap:10px;padding:1px 10px;border-radius:8px;line-height:1.3}
+#list li::before{content:counter(n) ".";min-width:1.4em;text-align:right}
+#list span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list b{color:var(--red)}
+#list .me{background:#e4f3fb}
 .pick{display:flex;flex-direction:column;align-items:center}
 #cats{display:flex;justify-content:center;gap:8px;margin-top:14px}
 #card #cats button{margin:0;padding:4px 0 6px;width:88px;min-height:0;background:none;border-color:transparent;color:var(--ink);font:inherit;line-height:1.1}
@@ -58,7 +69,8 @@ nav svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:curren
 @media(orientation:portrait){#card:has(#ready:not([hidden])){top:43%}}
 @media(orientation:portrait) and (min-height:700px){#card:has(#ready:not([hidden])){top:40%}}
 @media(max-width:380px),(max-height:680px){h1{font-size:50px}#card{padding:14px 18px 14px}#card button{margin-top:12px}#cats{margin-top:8px}p{margin-top:7px}#credit{margin-top:4px}body{font-size:18px;line-height:1.25}}
-@media(max-height:480px){.pick{flex-direction:row;justify-content:center;gap:22px}#card #cats button{width:76px;padding:2px 0 3px}#cats canvas{width:62px;height:54px}#cats{margin-top:6px}h1{font-size:44px}h2{font-size:36px}body{font-size:17px;line-height:1.25}#card{width:min(660px,calc(100vw - 150px));padding:10px 22px 8px}#card button{margin-top:10px}p{margin-top:6px}#final b{font-size:32px}#final{margin-top:8px}}
+@media(max-height:680px){#scores:has(#entry:not([hidden])) li:nth-child(n+6){display:none}}   /* small screens: the full list comes back once the score is saved */
+@media(max-height:480px){#list{columns:2;column-gap:20px;margin-top:4px}#list li{break-inside:avoid}#entry{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:4px}#card #entry button,#entry input{margin-top:0}#card #back{margin-top:6px}.pick{flex-direction:row;justify-content:center;gap:22px}#card #cats button{width:76px;padding:2px 0 3px}#cats canvas{width:62px;height:54px}#cats{margin-top:6px}h1{font-size:44px}h2{font-size:36px}body{font-size:17px;line-height:1.25}#card{width:min(660px,calc(100vw - 150px));padding:10px 22px 8px}#card button{margin-top:10px}p{margin-top:6px}#final b{font-size:32px}#final{margin-top:8px}}
 </style>
 </head>
 <body>
@@ -80,7 +92,7 @@ nav svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:curren
     <p data-t="fish"></p>
     <p class="touch" data-t="touch"></p>
     <p class="keys" data-t="keys"></p>
-    <div class="pick"><div id="cats" role="group"><button data-cat="duszek"><canvas></canvas><span></span></button><button data-cat="ginger"><canvas></canvas><span></span></button><button data-cat="blue"><canvas></canvas><span></span></button></div><button id="go" data-t="go"></button></div>
+    <div class="pick"><div id="cats" role="group"><button data-cat="duszek"><canvas></canvas><span></span></button><button data-cat="ginger"><canvas></canvas><span></span></button><button data-cat="blue"><canvas></canvas><span></span></button></div><div class="row"><button id="go" data-t="go"></button><button id="see" class="alt" data-t="board"></button></div></div>
     <p id="credit"><span data-t="credit"></span> <button id="lang" class="link"></button></p>
   </section>
   <section id="paused" hidden><h2 data-t="paused"></h2><button id="resume" data-t="resume"></button></section>
@@ -88,7 +100,14 @@ nav svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:curren
     <h2 id="verdict"></h2>
     <div id="final"><div><b id="fk">0</b><span data-t="caught"></span></div></div>
     <p id="fb"></p>
-    <div class="pick"><button id="again" data-t="again"></button></div>
+    <div class="pick"><div class="row"><button id="again" data-t="again"></button><button id="post" class="alt"></button></div></div>
+  </section>
+  <section id="scores" hidden>
+    <h2 data-t="board"></h2>
+    <form id="entry"><label for="name" id="ask"></label><div class="row"><input id="name" maxlength="12" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button id="send" data-t="send"></button></div></form>
+    <p id="note" role="status"></p>
+    <ol id="list"></ol>
+    <button id="back" class="alt" data-t="back"></button>
   </section>
 </main>
 <script>
@@ -121,10 +140,14 @@ const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const WORDS = {
   pl: {how: 'Wskakuj z trawy na legowiska i gałęzie, coraz wyżej! Im szybciej biegniesz, tym wyżej skaczesz.', fish: 'Zbieraj rybki! Uważaj na gałęzie: łamią się po 3 sekundach albo gdy z nich zeskoczysz.',
     touch: 'Lewy kciuk biega, prawy skacze.', keys: 'Strzałki: bieg. Spacja: skok.', go: 'Skaczemy!', credit: 'Pomysł i rysunki: dzieci.', other: 'English', paused: 'Pauza', resume: 'Gramy dalej', again: 'Jeszcze raz',
-    fell: 'Spadł na cztery łapy!', record: 'Nowy rekord!', caught: 'Rybki', level: n => `Poziom ${n}`, best: n => `Rekord: ${n}`, sound: 'Dźwięk', pause: 'Pauza', pick: 'Wybierz kota', cats: {duszek: 'Duszek', ginger: 'Rudy', blue: 'Niebieski'}},
+    fell: 'Spadł na cztery łapy!', record: 'Nowy rekord!', caught: 'Rybki', level: n => `Poziom ${n}`, best: n => `Rekord: ${n}`, sound: 'Dźwięk', pause: 'Pauza', pick: 'Wybierz kota', board: 'Ranking', send: 'Zapisz', back: 'Wróć', post: 'Zapisz wynik', ask: n => `Twoja ksywka (rybki: ${n})`,
+    hint: 'Ranking widzą wszyscy, więc wpisz ksywkę, nie nazwisko.', loading: 'Wczytuję…', empty: 'Nikogo tu jeszcze nie ma. Zajmij pierwsze miejsce!', noName: 'Najpierw wpisz ksywkę.', badName: 'Użyj liter albo cyfr.', saving: 'Zapisuję…',
+    saved: n => `Zapisane! Miejsce: ${n}.`, stands: (b, n) => `Twój rekord ${b} nadal jest lepszy. Miejsce: ${n}.`, refused: 'Tego wyniku nie da się zapisać.', busy: 'Za dużo prób. Poczekaj minutę.', noTicket: 'Ta gra zaczęła się bez połączenia, więc nie da się jej zapisać.', offline: 'Brak połączenia z rankingiem. Spróbuj jeszcze raz.', local: 'Ranking działa tylko w grze w internecie, nie w pliku na komputerze.', cats: {duszek: 'Duszek', ginger: 'Rudy', blue: 'Niebieski'}},
   en: {how: 'Jump from the grass onto cat beds and branches, higher and higher! The faster you run, the higher you jump.', fish: 'Collect fish! Watch out for branches: they break after 3 seconds, or when you jump off.',
     touch: 'Left thumb runs, right thumb jumps.', keys: 'Arrow keys run, Space jumps.', go: "Let's jump!", credit: 'Idea and drawings: kids.', other: 'Polski', paused: 'Paused', resume: 'Carry on', again: 'Jump again',
-    fell: 'Landed on its paws!', record: 'New best!', caught: 'Fish', level: n => `Level ${n}`, best: n => `Best: ${n}`, sound: 'Sound', pause: 'Pause', pick: 'Choose a cat', cats: {duszek: 'Duszek', ginger: 'Ginger', blue: 'Blue'}}};
+    fell: 'Landed on its paws!', record: 'New best!', caught: 'Fish', level: n => `Level ${n}`, best: n => `Best: ${n}`, sound: 'Sound', pause: 'Pause', pick: 'Choose a cat', board: 'Top scores', send: 'Save', back: 'Back', post: 'Save score', ask: n => `Your nickname (fish: ${n})`,
+    hint: 'Everyone can see the top scores, so use a nickname, not your full name.', loading: 'Loading…', empty: 'Nobody here yet. Be the first!', noName: 'Type a nickname first.', badName: 'Use letters or numbers.', saving: 'Saving…',
+    saved: n => `Saved! You are number ${n}.`, stands: (b, n) => `Your best of ${b} still stands, at number ${n}.`, refused: "This score can't be saved.", busy: 'Too many tries. Wait a minute.', noTicket: "This run started offline, so it can't be saved.", offline: "Couldn't reach the top scores. Try again.", local: 'The top scores only work in the online game, not in a file on your computer.', cats: {duszek: 'Duszek', ginger: 'Ginger', blue: 'Blue'}}};
 let W = WORDS[lang];
 const catButtons = [...document.querySelectorAll('[data-cat]')];
 function speak(l) {
@@ -132,6 +155,57 @@ function speak(l) {
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = W[e.dataset.t];
   $('lang').textContent = W.other; $('mute').setAttribute('aria-label', W.sound); $('pause').setAttribute('aria-label', W.pause);
   $('cats').setAttribute('aria-label', W.pick); for (const b of catButtons) b.lastElementChild.textContent = W.cats[b.dataset.cat];
+  ui();
+}
+
+// ---- leaderboard -----------------------------------------------------------
+const API = 'https://kettle-hop-scores.rafusmen1998.workers.dev/duszek';   // shares Kettle Hop's score server, with its own table; empty hides the leaderboard
+let board = false, run = null, saved = false, busy = false, asked = 0;
+async function call(path, body) {
+  let r, d;
+  try { r = await fetch(API + path, {method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal: AbortSignal.timeout?.(8000)}); d = await r.json(); }
+  catch { throw location.protocol === 'file:' ? 'local' : 'offline'; }
+  if (!r.ok) throw {400: 'badName', 403: 'refused', 409: 'refused', 429: 'busy'}[r.status] || 'offline';     // each is a key in WORDS
+  return d;
+}
+function startRun() {                                               // the server's ticket proves how long the run took
+  saved = false; run = API ? call('/run', {}).then(d => d.token) : null;
+  run?.catch(() => {});                                             // only matters if they try to save
+}
+const canSave = () => !!API && P.mode === 'over' && P.fish > 0 && !saved;
+const myName = () => { try { return localStorage.getItem('duszek-name') || localStorage.getItem('kettle-name') || ''; } catch { return ''; } };
+function showTop(rows, me) {
+  $('list').replaceChildren(...rows.map(p => {
+    const li = document.createElement('li'), n = document.createElement('span'), b = document.createElement('b');
+    n.textContent = p.name; b.textContent = p.score; li.append(n, b);
+    if (me && p.name.toLowerCase() === me.toLowerCase()) li.className = 'me';
+    return li;
+  }));
+}
+async function openBoard() {
+  const mine = ++asked, hint = canSave() ? W.hint : '';
+  board = true; $('name').value ||= myName(); $('note').textContent = hint || W.loading; $('list').replaceChildren(); ui();
+  try {
+    const {top} = await call('/scores');
+    if (mine === asked) { showTop(top, myName()); $('note').textContent = hint || (top.length ? '' : W.empty); }
+  } catch (why) { if (mine === asked) $('note').textContent = W[why] || W.offline; }
+}
+function closeBoard() { asked++; board = false; document.activeElement?.blur(); ui(); }
+async function saveScore(e) {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  if (busy || !canSave()) return;
+  if (!name) { $('note').textContent = W.noName; return $('name').focus(); }
+  const mine = ++asked, score = P.fish, from = run;
+  busy = true; $('note').textContent = W.saving; ui();
+  try {
+    const token = await from.catch(why => { throw why === 'offline' ? 'noTicket' : why; });
+    const d = await call('/scores', {name, score, token});
+    save('duszek-name', name);
+    if (from === run) saved = true;
+    if (mine === asked) { showTop(d.top, name); $('note').textContent = d.best > score ? W.stands(d.best, d.rank) : W.saved(d.rank); $('name').blur(); }
+  } catch (why) { if (mine === asked) $('note').textContent = W[why] || W.offline; }
+  busy = false; ui();
 }
 
 // ---- sound -----------------------------------------------------------------
@@ -271,15 +345,17 @@ function dust(n) { for (let i = 0; i < n; i++) bits.push({x: P.x + (Math.random(
 // ---- interface -------------------------------------------------------------
 function ui() {
   const m = P.mode;
-  $('card').hidden = m === 'play' || m === 'over';                  // the end card arrives a beat later
-  $('ready').hidden = m !== 'ready'; $('paused').hidden = m !== 'paused'; $('over').hidden = m !== 'over';
+  $('card').hidden = m === 'play' || m === 'over' && performance.now() - overAt < 800;                  // the end card arrives a beat later
+  $('ready').hidden = m !== 'ready' || board; $('paused').hidden = m !== 'paused'; $('over').hidden = m !== 'over' || board;
+  $('scores').hidden = !board; $('entry').hidden = !canSave(); $('ask').textContent = W.ask(P.fish); $('send').disabled = busy;
+  $('see').hidden = $('post').hidden = !API; $('post').textContent = canSave() ? W.post : W.board;
   $('hud').hidden = m === 'ready' || m === 'over'; $('pause').hidden = m !== 'play'; $('pads').hidden = m !== 'play';
   if (m === 'ready' || m === 'over') $(m === 'over' ? 'again' : 'go').before($('cats'));      // the same picker serves the start and end cards
   for (const b of catButtons) b.setAttribute('aria-pressed', b.dataset.cat === skin);
   $('waves').style.display = sound ? '' : 'none'; $('cross').style.display = sound ? 'none' : ''; $('mute').setAttribute('aria-pressed', sound);
 }
 const release = () => { keys.l = keys.r = keys.j = false; touch.clear(); lamps(); };
-function begin() { P = newRun(); bits = []; rope = []; release(); while (P.ledges.length < 16) addLedge(); P.mode = 'play'; tilt = 0; document.activeElement?.blur(); ui(); }
+function begin() { P = newRun(); bits = []; rope = []; release(); while (P.ledges.length < 16) addLedge(); P.mode = 'play'; tilt = 0; startRun(); document.activeElement?.blur(); ui(); }
 function pause() { if (P.mode === 'play') { P.mode = 'paused'; release(); ui(); } }
 function resume() { if (P.mode === 'paused') { P.mode = 'play'; document.activeElement?.blur(); ui(); } }
 function primary() { if (P.mode === 'ready') begin(); else if (P.mode === 'paused') resume(); else if (P.mode === 'over' && !$('card').hidden) begin(); }
@@ -287,6 +363,7 @@ function toggleSound() { sound = !sound; save('duszek-sound', sound ? 'on' : 'of
 const KEYS = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'j', ArrowUp: 'j', KeyW: 'j'};
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (board) { if (e.code === 'Escape') closeBoard(); return; }       // let people type their name
   const k = KEYS[e.code];
   if (P.mode === 'play' && k) { e.preventDefault(); if (!e.repeat) { keys[k] = true; if (k === 'j') P.want = .12; } return; }
   if (e.repeat) return;
@@ -310,6 +387,7 @@ addEventListener('touchend', audio);
 addEventListener('contextmenu', e => e.preventDefault());
 $('go').onclick = $('again').onclick = $('resume').onclick = primary;
 for (const b of catButtons) b.onclick = e => { skin = b.dataset.cat; save('duszek-skin', skin); rope = []; ui(); sfx.spool(); if (e.detail) b.blur(); };
+$('see').onclick = $('post').onclick = openBoard; $('back').onclick = closeBoard; $('entry').onsubmit = saveScore;
 $('lang').onclick = () => speak(lang === 'pl' ? 'en' : 'pl');
 $('mute').onclick = () => { toggleSound(); $('mute').blur(); };
 $('pause').onclick = () => { $('pause').blur(); pause(); };
