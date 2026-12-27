@@ -1,0 +1,9 @@
+{
+  "name": "Duszek",
+  "short_name": "Duszek",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#bfe6f5",
+  "theme_color": "#bfe6f5",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}
